@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { m } from 'framer-motion';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, Pencil } from 'lucide-react';
 import { committees, schedule, isPlaceholder } from '../data/conference';
 import { dayDate, plan } from '../data/programme';
-import { useStore } from '../services/portalStore';
+import { setPlanEntry, useStore } from '../services/portalStore';
 import { EASE } from '../components/ui';
 import { Tag, btnLine, btnSolid } from './kit';
 
@@ -11,9 +11,11 @@ const start = (day: string, time: string) => Date.parse(`${dayDate[day]}T${time}
 const place = (p?: string) => (p && !isPlaceholder(p) ? p : undefined);
 
 /** One conference-wide timeline that every portal shows. `focus` highlights the viewer's own committee. */
-export function Programme({ focus }: { focus?: string }) {
+export function Programme({ focus, editable, who }: { focus?: string; editable?: string; who?: string }) {
   const st = useStore();
   const now = Date.now();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState<string>('All');
   const first = start('d1', '11:00');
   const lastDay = schedule[schedule.length - 1];
@@ -59,13 +61,14 @@ export function Programme({ focus }: { focus?: string }) {
         ))}
       </div>
 
-      <m.ol key={dayId + filter} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="mt-8 border-l border-hairline">
-        {rows.map((r) => {
+      <m.ol key={dayId + filter} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="relative mt-8">
+        <m.span aria-hidden className="absolute bottom-0 left-0 top-0 w-px origin-top bg-[var(--border-hairline)]" initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: EASE }} />
+        {rows.map((r, i) => {
           const isNow = now >= r.s && now < r.e;
           const past = now >= r.e;
           return (
             <li key={r.time + r.title} className={`relative pb-8 pl-6 sm:pl-8 ${past ? 'opacity-60' : ''}`}>
-              <span aria-hidden className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ${isNow ? 'bg-accent ring-4 ring-[color-mix(in_srgb,var(--accent-brand)_25%,transparent)]' : 'border border-ink bg-surface'}`} />
+              <m.span aria-hidden initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.4, ease: EASE, delay: 0.15 + i * 0.09 }} className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ${isNow ? 'bg-accent ring-4 ring-[color-mix(in_srgb,var(--accent-brand)_25%,transparent)]' : 'border border-ink bg-surface'}`} />
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-mono text-sm text-accent">{r.time}</span>
                 <h3 className="font-serif text-2xl">{r.title}</h3>
@@ -84,7 +87,22 @@ export function Programme({ focus }: { focus?: string }) {
                           <span className="font-mono text-sm">{c.code}{mine && <span className="ml-2 text-accent">yours</span>}</span>
                           {state && <Tag>{state}</Tag>}
                         </div>
-                        <p className="mt-1.5 text-sm">{plan[c.code]?.[`${day.id}:${r.title}`]}</p>
+                        {(() => {
+                          const k = `${day.id}:${r.title}`, key = `${c.code}|${k}`, base = plan[c.code]?.[k] ?? '';
+                          const text = st.plan[key] ?? base;
+                          if (editing === key) return (
+                            <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); setPlanEntry(key, draft === base ? '' : draft, who ?? c.code); setEditing(null); }}>
+                              <textarea aria-label={`What ${c.code} is doing: ${r.title}`} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full border border-hairline bg-surface px-2.5 py-2 text-[16px]" />
+                              <div className="flex gap-2"><button className={btnSolid}>Save</button><button type="button" onClick={() => setEditing(null)} className={btnLine}>Cancel</button></div>
+                            </form>
+                          );
+                          return (
+                            <>
+                              <p className="mt-1.5 text-sm">{text}{st.plan[key] && <span className="meta ml-2 text-accent">updated by chair</span>}</p>
+                              {editable === c.code && <button onClick={() => { setEditing(key); setDraft(text); }} className="meta mt-2 inline-flex items-center gap-1 text-accent hover:underline"><Pencil size={12} aria-hidden /> Change</button>}
+                            </>
+                          );
+                        })()}
                       </li>
                     );
                   })}

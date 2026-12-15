@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { syncStore } from './cloud';
 import { applyChange, type Action, type Clause, type Revision } from './diff';
 
 /**
  * Live portal store. Every write goes through an async action so the UI never touches storage directly.
- * shortcut: data lives in this browser's localStorage. For a live conference, re-implement `commit` and
- * the loader against Supabase Realtime/Postgres; the components only use the exported actions and useStore.
+ * Data lives in Supabase (see cloud.ts) with localStorage as an instant cache; the components only use the exported actions and useStore.
  */
 
 export type Role = 'delegate' | 'chair' | 'secretariat';
@@ -16,23 +16,27 @@ export type { Action, Clause, Revision };
 export interface Preamble { verb: string; text: string }
 export interface Resolution {
   id: string; committee: string; code: string; title: string; topic: number; status: ResStatus; approved: boolean;
-  submitters: string[]; cosubmitters: string[]; signatories: string[];
+  submitters: string[]; cosubmitters: string[];
   preamble: Preamble[]; operative: Clause[]; version: number; history: Revision[];
   votes?: { for: number; against: number; abstain: number }; at: number;
 }
 export interface Amendment {
   id: string; code: string; committee: string; resolutionId: string; action: Action;
   clauseId?: string; afterId?: string | null; verb?: string; text?: string;
-  classification: 'Friendly' | 'Unfriendly'; submitter: string; cosignatories: string[];
+  classification: 'Friendly' | 'Unfriendly'; submitter: string;
   status: AmStatus; note?: string; at: number;
 }
 export interface AccessCode { code: string; role: Role; name: string; committee?: string; delegation?: string; active: boolean }
 export interface Broadcast { id: string; at: number; title: string; body: string }
 export interface Timer { duration: number; endsAt: number | null; left: number }
 export interface LogEntry { at: number; who: string; what: string }
+export type Vote = 'for' | 'against' | 'abstain';
+/** One roll-call vote in a committee. Delegates cast by country; the Chair closes it and the result is applied to the item. */
+export interface Ballot { id: string; kind: 'resolution' | 'amendment' | 'motion'; refId?: string; subject: string; open: boolean; at: number; closedAt?: number; votes: Record<string, Vote> }
 export interface State {
+  ballots: Record<string, Ballot>;
   resolutions: Resolution[]; amendments: Amendment[]; codes: AccessCode[]; broadcasts: Broadcast[];
-  sessions: Record<string, SessionState>; speakers: Record<string, string[]>; timers: Record<string, Timer>; log: LogEntry[];
+  plan: Record<string, string>; sessions: Record<string, SessionState>; speakers: Record<string, string[]>; timers: Record<string, Timer>; log: LogEntry[];
 }
 
 export const PREFIX: Record<string, string> = { UNSC: 'UNSC', UNDP: 'UNDP', HOC: 'HOC', G20: 'G20' };
@@ -44,7 +48,7 @@ function seed(): State {
   const unsc: Resolution = {
     id: uid(), committee: 'UNSC', code: 'UNSC/RES/1.1', topic: 1, status: 'On the Floor', approved: true,
     title: 'Safeguarding Freedom of Navigation and Maritime Security in Contested Waters',
-    submitters: ['United Kingdom'], cosubmitters: ['France', 'Japan', 'Republic of Korea'], signatories: ['Ghana', 'Ecuador', 'Malta', 'Switzerland'],
+    submitters: ['United Kingdom'], cosubmitters: ['France', 'Japan', 'Republic of Korea'],
     preamble: [
       { verb: 'Reaffirming', text: 'its commitment to the United Nations Convention on the Law of the Sea of 1982 as the legal framework within which all activities in the oceans and seas must be carried out,' },
       { verb: 'Deeply concerned', text: 'by the growing number of incidents at sea involving state and non-state vessels in disputed maritime zones,' },
@@ -64,7 +68,7 @@ function seed(): State {
   const ga1: Resolution = {
     id: uid(), committee: 'UNDP', code: 'UNDP/RES/1.1', topic: 1, status: 'Passed', approved: true,
     title: 'Financing Sustainable Development in Least Developed Countries',
-    submitters: ['Ghana', 'Bangladesh'], cosubmitters: ['Ireland', 'Rwanda', 'Chile', 'Philippines'], signatories: ['Brazil', 'Kenya', 'Norway', 'Peru', 'Sri Lanka'],
+    submitters: ['Ghana', 'Bangladesh'], cosubmitters: ['Ireland', 'Rwanda', 'Chile', 'Philippines'],
     preamble: [
       { verb: 'Guided by', text: 'the 2030 Agenda for Sustainable Development and the Addis Ababa Action Agenda,' },
       { verb: 'Concerned', text: 'that least developed countries receive a shrinking share of international development finance,' },
@@ -82,7 +86,7 @@ function seed(): State {
   const ga3: Resolution = {
     id: uid(), committee: 'G20', code: 'G20/RES/1.1', topic: 1, status: 'Submitted', approved: false,
     title: 'Debt Sustainability for Low-Income Economies',
-    submitters: ['Brazil'], cosubmitters: ['South Africa', 'Indonesia', 'India'], signatories: ['Mexico', 'Argentina', 'Türkiye'],
+    submitters: ['Brazil'], cosubmitters: ['South Africa', 'Indonesia', 'India'],
     preamble: [
       { verb: 'Recalling', text: 'the Common Framework for Debt Treatments beyond the Debt Service Suspension Initiative,' },
       { verb: 'Deeply concerned', text: 'that debt service now exceeds health spending in many low-income economies,' },
@@ -97,22 +101,23 @@ function seed(): State {
   };
   const o = unsc.operative;
   return {
+    ballots: {},
     resolutions: [unsc, ga1, ga3],
     amendments: [
       { id: uid(), code: 'AMD-01', committee: 'UNSC', resolutionId: unsc.id, action: 'AMEND', clauseId: o[0].id, verb: 'Calls upon',
         text: 'all Member States to resolve maritime disputes exclusively through peaceful means in accordance with international law, including through the International Tribunal for the Law of the Sea;',
-        classification: 'Friendly', submitter: 'Ecuador', cosignatories: ['Malta'], status: 'On the Floor', at: T('2027-04-24T11:30:00+01:00') },
+        classification: 'Friendly', submitter: 'Ecuador', status: 'On the Floor', at: T('2027-04-24T11:30:00+01:00') },
       { id: uid(), code: 'AMD-02', committee: 'UNSC', resolutionId: unsc.id, action: 'STRIKE', clauseId: o[1].id,
-        classification: 'Unfriendly', submitter: 'China', cosignatories: ['Russian Federation'], status: 'Approved · Queued', at: T('2027-04-24T11:42:00+01:00') },
+        classification: 'Unfriendly', submitter: 'China', status: 'Approved · Queued', at: T('2027-04-24T11:42:00+01:00') },
       { id: uid(), code: 'AMD-03', committee: 'UNSC', resolutionId: unsc.id, action: 'ADD', afterId: o[3].id, verb: 'Further requests',
         text: 'that the report include the perspectives of small island developing states and landlocked states dependent on maritime trade;',
-        classification: 'Friendly', submitter: 'Ghana', cosignatories: ['Switzerland'], status: 'Pending Dais Review', at: T('2027-04-24T12:05:00+01:00') },
+        classification: 'Friendly', submitter: 'Ghana', status: 'Pending Dais Review', at: T('2027-04-24T12:05:00+01:00') },
       { id: uid(), code: 'AMD-01', committee: 'UNDP', resolutionId: ga1.id, action: 'AMEND', clauseId: ga1.operative[2].id, verb: 'Establishes',
         text: 'a pooled fund, administered by UNDP, to support locally led infrastructure, health and education in least developed countries;',
-        classification: 'Friendly', submitter: 'Germany', cosignatories: ['Netherlands'], status: 'Passed', at: T('2027-04-24T15:50:00+01:00') },
+        classification: 'Friendly', submitter: 'Germany', status: 'Passed', at: T('2027-04-24T15:50:00+01:00') },
       { id: uid(), code: 'AMD-01', committee: 'G20', resolutionId: ga3.id, action: 'ADD', afterId: null, verb: 'Encourages',
         text: 'creditors to publish the terms of all restructuring agreements;',
-        classification: 'Friendly', submitter: 'South Africa', cosignatories: [], status: 'Pending Dais Review', at: T('2027-04-24T15:10:00+01:00') },
+        classification: 'Friendly', submitter: 'South Africa', status: 'Pending Dais Review', at: T('2027-04-24T15:10:00+01:00') },
     ],
     codes: [
       { code: '100001', role: 'delegate', name: 'Delegate of the United Kingdom', committee: 'UNSC', delegation: 'United Kingdom', active: true },
@@ -123,6 +128,7 @@ function seed(): State {
       { code: '900001', role: 'secretariat', name: 'Mustafa Burawi, Secretary-General', active: true },
     ],
     broadcasts: [{ id: uid(), at: T('2027-04-24T09:10:00+01:00'), title: 'Welcome to Day 02', body: 'Committee sessions begin at 09:30. Resolution submission closes at 16:00.' }],
+    plan: {},
     sessions: { UNSC: 'Moderated Caucus', UNDP: 'In Session', HOC: 'In Session', G20: 'Unmoderated Caucus' },
     speakers: { UNSC: ['France', 'Japan', 'Ecuador'] },
     timers: {},
@@ -130,23 +136,49 @@ function seed(): State {
   };
 }
 
-const KEY = 'northmun-portal-v4';
-function load(): State {
-  try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s) as State; } catch { /* blocked or corrupt */ }
-  return seed();
+export const CONF_KEY = 'northmun-portal-v5';
+let KEY = CONF_KEY;
+function load(key = KEY, init: () => State = seed): State {
+  try { const s = localStorage.getItem(key); if (s) return JSON.parse(s) as State; } catch { /* blocked or corrupt */ }
+  return init();
 }
 let state = load();
+
+/** A blank room for a weekly session: no resolutions, no demo codes. */
+export const emptyState = (): State => ({ ballots: {}, resolutions: [], amendments: [], codes: [], broadcasts: [], plan: {}, sessions: {}, speakers: {}, timers: {}, log: [] });
+
+/** Points the store at another data set (the conference, or one weekly session). Call at the top of a portal's render. */
+export function useScope(key: string, init: () => State = seed) {
+  if (KEY !== key) { KEY = key; state = load(key, init); attach(init); }
+}
+type Fn = (s: State) => State;
+let outbox: Fn[] = [];
+let sync: ReturnType<typeof syncStore<State>>;
+function attach(init: () => State) {
+  sync?.stop(); outbox = [];
+  sync = syncStore<State>(KEY, {
+    get: () => state, seed: init, pending: () => outbox, clear: (n) => { outbox = outbox.slice(n); },
+    set: (v) => { state = outbox.reduce((s, f) => f(s), v); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* cache only */ } emit(); },
+  });
+}
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
 async function commit(fn: (s: State) => State, who?: string, what?: string) {
-  state = fn(state);
-  if (who && what) state = { ...state, log: [{ at: Date.now(), who, what }, ...state.log].slice(0, 300) };
+  const apply: Fn = (s) => {
+    const n = fn(s);
+    return who && what ? { ...n, log: [{ at: Date.now(), who, what }, ...n.log].slice(0, 300) } : n;
+  };
+  state = apply(state);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* keep in memory */ }
   emit();
+  outbox.push(apply);
+  void sync.flush();
 }
 try { window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); emit(); } }); } catch { /* no window */ }
 
+attach(seed);
+export const getState = () => state;
 export function useStore() {
   return useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => state);
 }
@@ -234,3 +266,56 @@ export async function generateCode(c: Omit<AccessCode, 'code' | 'active'>, who: 
 }
 export const toggleCode = (code: string, who: string) =>
   commit((s) => ({ ...s, codes: s.codes.map((c) => (c.code === code ? { ...c, active: !c.active } : c)) }), who, `Toggled access code ${code}`);
+
+/** A chair rewrites what their committee is doing in one programme slot. Empty text restores the default. */
+export const setPlanEntry = (key: string, text: string, who: string) =>
+  commit((s) => {
+    const plan = { ...s.plan }; if (text.trim()) plan[key] = text.trim(); else delete plan[key];
+    return { ...s, plan };
+  }, who, `Updated the programme for ${key.split('|')[0]}`);
+
+
+/* ---------- roll-call voting ---------- */
+
+export const tally = (b?: Ballot) => {
+  const v = Object.values(b?.votes ?? {});
+  return { for: v.filter((x) => x === 'for').length, against: v.filter((x) => x === 'against').length, abstain: v.filter((x) => x === 'abstain').length };
+};
+
+/** Opens a vote on whatever is on the floor: the amendment if there is one, otherwise the resolution, otherwise a procedural motion. */
+export async function openBallot(committee: string, who: string) {
+  if (state.ballots?.[committee]?.open) return;
+  const am = state.amendments.find((a) => a.committee === committee && a.status === 'On the Floor');
+  const res = state.resolutions.find((r) => r.committee === committee && r.status === 'On the Floor');
+  const b: Ballot = am ? { id: uid(), kind: 'amendment', refId: am.id, subject: `${am.code} · ${am.submitter} amendment (${am.action}) to ${state.resolutions.find((r) => r.id === am.resolutionId)?.code ?? 'the resolution'}`, open: true, at: Date.now(), votes: {} }
+    : res ? { id: uid(), kind: 'resolution', refId: res.id, subject: `${res.code} · ${res.submitters[0] ?? 'Committee'} resolution · ${res.title}`, open: true, at: Date.now(), votes: {} }
+    : { id: uid(), kind: 'motion', subject: 'Procedural motion', open: true, at: Date.now(), votes: {} };
+  await commit((s) => ({ ...s, ballots: { ...(s.ballots ?? {}), [committee]: b } }), who, `Voting opened on ${b.subject}`);
+}
+/** country = the delegation voting. A null vote withdraws it. Only works while the ballot is open. */
+export const castVote = (committee: string, country: string, v: Vote | null, who?: string) =>
+  commit((s) => {
+    const b = s.ballots?.[committee];
+    if (!b?.open) return s;
+    const votes = { ...b.votes }; if (v) votes[country] = v; else delete votes[country];
+    return { ...s, ballots: { ...s.ballots, [committee]: { ...b, votes } } };
+  }, who, who ? `Set ${country}'s vote` : undefined);
+export const cancelBallot = (committee: string, who: string) =>
+  commit((s) => { const b = { ...(s.ballots ?? {}) }; delete b[committee]; return { ...s, ballots: b, sessions: { ...s.sessions, [committee]: 'In Session' } }; }, who, `Vote on ${committee} cancelled`);
+
+/** Closes the vote, applies the majority to the item on the floor and returns the Floor to In Session. Abstentions do not count; a tie fails. */
+export async function closeBallot(committee: string, who: string): Promise<string> {
+  const b = state.ballots?.[committee];
+  if (!b?.open) return '';
+  const t = tally(b);
+  const passed = t.for > t.against;
+  const line = `${t.for} in favour, ${t.against} against, ${t.abstain} abstaining`;
+  await commit((s) => ({ ...s, ballots: { ...s.ballots, [committee]: { ...b, open: false, closedAt: Date.now() } }, sessions: { ...s.sessions, [committee]: 'In Session' } }), who, `Voting closed on ${b.subject}: ${line}`);
+  if (b.kind === 'amendment' && b.refId) {
+    const err = passed ? await passAmendment(b.refId, who) : 'failed';
+    if (err) await setAmendment(b.refId, 'Failed', who, passed ? err : line);
+  } else if (b.kind === 'resolution' && b.refId) {
+    await setResolution(b.refId, { status: passed ? 'Passed' : 'Failed', votes: { for: t.for, against: t.against, abstain: t.abstain } }, who, `${b.subject.split(' · ')[0]} ${passed ? 'passed' : 'failed'}: ${line}`);
+  }
+  return `${b.subject.split(' · ')[0]} ${passed ? 'passed' : 'failed'}: ${line}.`;
+}

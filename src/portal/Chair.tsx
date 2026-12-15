@@ -1,15 +1,28 @@
 import { useState, type FormEvent } from 'react';
 import { Programme } from './Programme';
 import { AnimatePresence, m } from 'framer-motion';
-import { ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { HelpCircle, ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import {
-  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setSpeakers, setTimer, uid, useStore,
+  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setSpeakers, setTimer, uid, useStore, getState as useStoreSnapshot, openBallot, cancelBallot,
   type AccessCode, type Amendment, type Clause, type Preamble, type Resolution, type SessionState,
 } from '../services/portalStore';
 import { EASE } from '../components/ui';
-import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, committeeOf, inputCls, mmss, useTimeLeft } from './kit';
+import { ChairTour, useTour } from './ChairTour';
+import { ChairVote } from './Vote';
+import { STATE_INFO, isWeekly, projectorHref, AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, committeeOf, inputCls, mmss, useTimeLeft } from './kit';
 
 const STATES: SessionState[] = ['In Session', 'Moderated Caucus', 'Unmoderated Caucus', 'Voting Procedure'];
+/** Each floor status changes something real: the clock, the speakers' list and what delegates see. */
+function goFloor(committee: string, s: SessionState, who: string, flash: (m: string) => void) {
+  setSession(committee, s, who);
+  if (s === 'Voting Procedure') openBallot(committee, who);
+  else if (useStoreSnapshot().ballots?.[committee]?.open) cancelBallot(committee, who);
+  const ms = (n: number) => ({ duration: n, endsAt: null as number | null, left: n });
+  if (s === 'Moderated Caucus') setTimer(committee, ms(90_000));
+  else if (s === 'Unmoderated Caucus') { setTimer(committee, { duration: 600_000, endsAt: Date.now() + 600_000, left: 600_000 }); }
+  else { const t = useStoreSnapshot().timers[committee]; if (t?.endsAt) setTimer(committee, { ...t, endsAt: null, left: Math.max(0, t.endsAt - Date.now()) }); }
+  flash(`${committee} is now in ${s}. ${STATE_INFO[s]}`);
+}
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 function Timer({ committee }: { committee: string }) {
@@ -20,7 +33,7 @@ function Timer({ committee }: { committee: string }) {
   const pause = () => t && setTimer(committee, { ...t, endsAt: null, left });
   const pct = t ? (left / t.duration) * 100 : 0;
   return (
-    <section className="border border-hairline bg-surface-elevated p-5">
+    <section data-tour="timer" className="border border-hairline bg-surface-elevated p-5">
       <h3 className="meta text-ink-2">Speaker / caucus timer</h3>
       <p className={`mt-2 font-mono text-6xl tabular-nums ${t && left === 0 ? 'text-[var(--diff-strike-ink)]' : ''}`} style={{ fontVariantNumeric: 'tabular-nums' }} aria-live="off">
         {t ? mmss(left) : '0:00'}
@@ -43,7 +56,7 @@ function Speakers({ committee }: { committee: string }) {
   const [v, setV] = useState('');
   const add = (e: FormEvent) => { e.preventDefault(); if (v.trim()) { setSpeakers(committee, [...q, v.trim()]); setV(''); } };
   return (
-    <section className="border border-hairline bg-surface-elevated p-5">
+    <section data-tour="speakers" className="border border-hairline bg-surface-elevated p-5">
       <div className="flex items-center justify-between">
         <h3 className="meta text-ink-2">Speakers' list</h3>
         <button onClick={() => setSpeakers(committee, q.slice(1))} disabled={!q.length} className="meta text-accent disabled:opacity-40">Next speaker →</button>
@@ -95,11 +108,10 @@ function Queue({ me, committee, flash }: { me: AccessCode; committee: string; fl
     </>);
     if (a.status === 'Approved · Queued') return (<>
       <button onClick={() => setAmendment(a.id, 'On the Floor', me.name)} className={btnSolid}>Bring to floor</button>
-      <button onClick={() => setAmendment(a.id, 'Tabled', me.name)} className={btnLine}>Table</button>{fail}
+      {fail}
     </>);
     if (a.status === 'On the Floor') return (<>
       <button onClick={() => pass(a)} className={btnSolid}>Mark passed &amp; apply</button>{fail}
-      <button onClick={() => setAmendment(a.id, 'Tabled', me.name)} className={btnLine}>Table</button>
     </>);
     return null;
   };
@@ -135,7 +147,6 @@ function Builder({ committee, base, onDone }: { committee: string; base?: Resolu
   const [topic, setTopic] = useState(base?.topic ?? 1);
   const [sub, setSub] = useState(base?.submitters.join(', ') ?? '');
   const [co, setCo] = useState(base?.cosubmitters.join(', ') ?? '');
-  const [sig, setSig] = useState(base?.signatories.join(', ') ?? '');
   const [pre, setPre] = useState<Preamble[]>(base?.preamble ?? [{ verb: 'Recognising', text: '' }]);
   const [ops, setOps] = useState<Clause[]>(base?.operative ?? [{ id: uid(), verb: 'Calls upon', text: '' }]);
   const [err, setErr] = useState('');
@@ -145,7 +156,7 @@ function Builder({ committee, base, onDone }: { committee: string; base?: Resolu
     if (title.trim().length < 6 || !list(sub).length || !o.length) return setErr('Add a title, at least one submitter and one operative clause.');
     onDone({
       id: base?.id ?? uid(), committee, code: base?.code ?? nextResCode(committee, topic), title: title.trim(), topic, status: base?.status ?? 'Draft',
-      approved: base?.approved ?? false, submitters: list(sub), cosubmitters: list(co), signatories: list(sig),
+      approved: base?.approved ?? false, submitters: list(sub), cosubmitters: list(co),
       preamble: p, operative: o.map((x) => ({ ...x, subs: x.subs?.filter(Boolean).length ? x.subs.filter(Boolean) : undefined })),
       version: base?.version ?? 0, history: base?.history ?? [], at: base?.at ?? Date.now(),
     });
@@ -159,10 +170,9 @@ function Builder({ committee, base, onDone }: { committee: string; base?: Resolu
           {c.agenda.map((a, i) => <option key={a} value={i + 1}>Topic {i + 1}: {a}</option>)}
         </select>
       </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Submitters"><input className={inputCls} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="United Kingdom" /></Field>
         <Field label="Co-submitters"><input className={inputCls} value={co} onChange={(e) => setCo(e.target.value)} /></Field>
-        <Field label="Signatories"><input className={inputCls} value={sig} onChange={(e) => setSig(e.target.value)} /></Field>
       </div>
       <fieldset className="space-y-2">
         <legend className="meta text-ink-2">Preambulatory clauses</legend>
@@ -231,20 +241,22 @@ function Resolutions({ me, committee, flash }: { me: AccessCode; committee: stri
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
+        {isWeekly() && <button onClick={() => setBuild('new')} className={btnSolid}><Plus size={14} aria-hidden /> New resolution</button>}
         {rs.map((x) => (
           <button key={x.id} onClick={() => setSel(x.id)} aria-pressed={x.id === r?.id}
             className={`flex items-center gap-2 border px-3 py-2 ${x.id === r?.id ? 'border-ink bg-surface-elevated' : 'border-hairline hover:border-ink'}`}>
             <span className="font-mono text-sm">{x.code}</span><Pill s={x.status} />
           </button>
         ))}
-        <button onClick={() => setBuild('new')} className={`${btnSolid} ml-auto`}><Plus size={14} aria-hidden /> New resolution</button>
       </div>
       {r ? (
         <div className="mt-6 space-y-4">
           <div className="flex flex-wrap gap-2">
             {r.status === 'Draft' && <>
               <button onClick={() => setBuild(r)} className={btnLine}>Edit draft</button>
-              <button onClick={() => { setResolution(r.id, { status: 'Submitted' }, me.name, `${r.code} sent for Secretariat approval`); flash(`${r.code} sent to the Secretariat for approval.`); }} className={btnSolid}>Submit to Secretariat</button>
+              {isWeekly()
+                ? <button onClick={() => { setResolution(r.id, { status: 'Submitted', approved: true }, me.name, `${r.code} published to delegates`); flash(`${r.code} is now visible to delegates.`); }} className={btnSolid}>Publish to delegates</button>
+                : <button onClick={() => { setResolution(r.id, { status: 'Submitted' }, me.name, `${r.code} sent for Secretariat approval`); flash(`${r.code} sent to the Secretariat for approval.`); }} className={btnSolid}>Submit to Secretariat</button>}
             </>}
             {r.status === 'Submitted' && (r.approved
               ? <button onClick={toFloor} className={btnSolid}>Bring to the floor</button>
@@ -254,7 +266,7 @@ function Resolutions({ me, committee, flash }: { me: AccessCode; committee: stri
           {r.status === 'On the Floor' && <Vote r={r} who={me.name} onDone={flash} />}
           <ResolutionViewer r={r} onHistory={() => setHist(true)} />
         </div>
-      ) : <p className="py-16 text-center text-ink-2">No resolutions yet. Draft the first one with the clause builder.</p>}
+      ) : <p className="py-16 text-center text-ink-2">No resolutions in this committee yet.</p>}
       <AnimatePresence>
         {build && (
           <Drawer wide title={build === 'new' ? 'New resolution' : `Edit ${build.code}`} onClose={() => setBuild(null)}>
@@ -272,38 +284,43 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
   const committee = me.committee!;
   const st = useStore();
   const session = st.sessions[committee] ?? 'In Session';
+  const voting = !!st.ballots?.[committee]?.open;
   const pending = st.amendments.filter((a) => a.committee === committee && a.status === 'Pending Dais Review').length;
   const [tab, setTab] = useState<'queue' | 'res' | 'prog' | 'tools'>('queue');
+  const { open, close, replay } = useTour();
   return (
     <div>
+      <ChairTour open={open} onClose={close} setTab={setTab} />
       <div className="flex flex-wrap items-center gap-3 border border-hairline bg-surface-elevated p-3">
         <span className="font-mono text-lg">{committee}</span>
-        <div role="radiogroup" aria-label="Floor status" className="order-last grid w-full grid-cols-2 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
+        <div data-tour="floor" role="radiogroup" aria-label="Floor status" className="order-last grid w-full grid-cols-2 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
           {STATES.map((s) => (
-            <button key={s} role="radio" aria-checked={session === s} onClick={() => setSession(committee, s, me.name)}
+            <button key={s} role="radio" aria-checked={session === s} onClick={() => goFloor(committee, s, me.name, flash)}
               className={`meta relative px-3 py-2.5 sm:py-2 ${session === s ? 'text-cta-ink' : 'text-ink-2 hover:text-ink'}`}>
               {session === s && <m.span layoutId="session-pill" className="absolute inset-0 bg-cta" transition={{ duration: 0.2, ease: EASE }} />}
               <span className="relative">{s}</span>
             </button>
           ))}
         </div>
-        <a href={`#projector-${committee.toLowerCase()}`} className={`${btnSolid} ml-auto sm:ml-0`}><MonitorPlay size={14} aria-hidden /> <span className="hidden sm:inline">Launch</span> projector</a>
+        <button onClick={replay} className="meta inline-flex items-center gap-1.5 border border-hairline px-3 py-2.5 hover:border-ink sm:py-2" aria-label="Replay the Chair tutorial"><HelpCircle size={14} aria-hidden /> <span className="hidden sm:inline">Tutorial</span></button>
+        <a data-tour="projector" href={projectorHref(committee)} className={`${btnSolid} ml-auto sm:ml-0`}><MonitorPlay size={14} aria-hidden /> <span className="hidden sm:inline">Launch</span> projector</a>
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
-          <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
-            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['prog', 'Programme'], ['tools', 'Timer']] as const).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
+          <div data-tour="tabs" role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
+            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['tools', 'Timer']] as const).map(([id, label]) => (
+              <button key={id} data-tour={`tab-${id}`} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
                 {label}
                 {tab === id && <m.span layoutId="chair-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
               </button>
             ))}
           </div>
           <div className="pt-6">
-            {tab === 'queue' && <Queue me={me} committee={committee} flash={flash} />}
-            {tab === 'res' && <Resolutions me={me} committee={committee} flash={flash} />}
-            {tab === 'prog' && <Programme focus={committee} />}
+            {voting && <div className="mb-6"><ChairVote committee={committee} me={me} flash={flash} /></div>}
+            {!voting && tab === 'queue' && <Queue me={me} committee={committee} flash={flash} />}
+            {!voting && tab === 'res' && <Resolutions me={me} committee={committee} flash={flash} />}
+            {!voting && tab === 'prog' && <Programme focus={committee} editable={committee} who={me.name} />}
             {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} /></div>}
           </div>
         </div>

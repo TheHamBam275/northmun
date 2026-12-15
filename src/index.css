@@ -69,3 +69,6 @@
 /* Venue: radar ping on the campus coordinates */
 .ping { transform-box: fill-box; transform-origin: center; animation: ping 2.4s var(--ease) infinite; }
 @keyframes ping { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(5); opacity: 0; } }
+
+/* Chair tutorial highlight */
+[data-tour-on] { scroll-margin-top: 90px; outline: 2px solid #5B9BEA; outline-offset: 4px; transition: outline-color .3s; }

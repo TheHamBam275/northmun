@@ -1,12 +1,19 @@
+import { useStore } from '../services/portalStore';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { History, X } from 'lucide-react';
 import { diffWords } from '../services/diff';
 import { target, when, type Amendment, type Resolution } from '../services/portalStore';
 import { EASE, useDialog } from '../components/ui';
-import { committees } from '../data/conference';
+import { committees, type Committee } from '../data/conference';
 
-export const committeeOf = (code?: string) => committees.find((c) => c.code === code);
+// Weekly sessions bring their own committees. These flags are set at the top of a portal's render, before its children read them.
+let dyn: Committee[] = [];
+let weekly = false;
+export const setScopeInfo = (committeesIn: Committee[], isWeeklyMode: boolean) => { dyn = committeesIn; weekly = isWeeklyMode; };
+export const isWeekly = () => weekly;
+export const projectorHref = (code: string) => `#${weekly ? 'weekly-projector' : 'projector'}-${code.toLowerCase()}`;
+export const committeeOf = (code?: string) => dyn.find((c) => c.code === code) ?? (weekly ? undefined : committees.find((c) => c.code === code));
 
 const tone: Record<string, string> = {
   Draft: 'border-hairline text-ink-2',
@@ -95,8 +102,8 @@ export function ResolutionViewer({ r, onClause, highlight, big, onHistory }: {
         <h2 className={`mt-4 font-serif leading-[1.08] ${big ? 'text-3xl sm:text-5xl' : 'text-[1.7rem] sm:text-4xl'}`}>{r.title}</h2>
         <p className="meta mt-2 text-ink-2">Topic {r.topic}: {c?.agenda[r.topic - 1] ?? ''}</p>
         {!big && (
-          <dl className="mt-5 grid gap-3 text-[14px] sm:grid-cols-3">
-            {([['Submitted by', r.submitters], ['Co-submitters', r.cosubmitters], ['Signatories', r.signatories]] as const).map(([k, v]) => (
+          <dl className="mt-5 grid gap-3 text-[14px] sm:grid-cols-2">
+            {([['Submitted by', r.submitters], ['Co-submitters', r.cosubmitters]] as const).map(([k, v]) => (
               <div key={k}><dt className="meta text-ink-2">{k}</dt><dd className="mt-1">{v.join(', ') || '—'}</dd></div>
             ))}
           </dl>
@@ -179,7 +186,7 @@ export function AmendmentCard({ a, r, actions, children }: { a: Amendment; r?: R
         <span className="ml-auto"><Pill s={a.status} /></span>
       </div>
       <p className="meta mt-3 text-ink-2">{r?.code} · {target(r, a)}</p>
-      <p className="mt-1 text-sm"><span className="font-semibold">{a.submitter}</span>{a.cosignatories.length > 0 && <span className="text-ink-2"> with {a.cosignatories.join(', ')}</span>}<span className="text-ink-2"> · {when(a.at)}</span></p>
+      <p className="mt-1 text-sm"><span className="font-semibold">{a.submitter}</span><span className="text-ink-2"> · {when(a.at)}</span></p>
       <div className="mt-3"><Redline a={a} r={r} /></div>
       {a.note && <p className="mt-3 border-l-2 border-[#9a6700] pl-3 text-sm text-ink-2"><span className="meta text-[#9a6700]">Chair note</span> {a.note}</p>}
       {children}
@@ -219,3 +226,26 @@ export function useTimeLeft(t?: { endsAt: number | null; left: number }) {
   return t.endsAt ? Math.max(0, t.endsAt - now) : t.left;
 }
 export const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+export const STATE_INFO: Record<string, string> = {
+  'In Session': 'Formal debate. The Chair recognises speakers from the list.',
+  'Moderated Caucus': 'Short, timed speeches on a narrow topic. 90 seconds per speaker.',
+  'Unmoderated Caucus': 'Delegates move freely to lobby and draft. A 10 minute clock is running.',
+  'Voting Procedure': 'Doors are closed and the clock is paused. Only voting is in order.',
+};
+
+/** What the floor is doing right now, with the live clock. Shown to delegates and mirrored from the Chair's controls. */
+export function FloorStrip({ committee }: { committee: string }) {
+  const st = useStore();
+  const s = st.sessions[committee] ?? 'In Session';
+  const t = st.timers[committee];
+  const left = useTimeLeft(t);
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border border-hairline bg-surface-elevated px-4 py-3">
+      <span className="font-mono">{committee}</span>
+      <Pill s={s} />
+      <span className="min-w-0 flex-1 basis-48 text-sm text-ink-2">{STATE_INFO[s]}</span>
+      {t && <span className="font-mono text-2xl tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss(left ?? 0)}</span>}
+    </div>
+  );
+}

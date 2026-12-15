@@ -41,7 +41,16 @@ export function SectionHead({ eyebrow, title, id, children }: { eyebrow: string;
   return (
     <Reveal className="max-w-3xl">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 id={id} className="mt-4 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">{title}</h2>
+      <h2 id={id} className="mt-4 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
+        <span className="sr-only">{title}</span>
+        <m.span aria-hidden className="block" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.6 }}>
+          {title.split(' ').map((w, i) => (
+            <span key={i} className="inline-block overflow-hidden pb-[0.1em] align-bottom">
+              <m.span className="inline-block" variants={{ hide: { y: '110%' }, show: { y: 0 } }} transition={{ duration: 0.8, ease: EASE, delay: i * 0.07 }}>{w}&nbsp;</m.span>
+            </span>
+          ))}
+        </m.span>
+      </h2>
       {children && <p className="mt-5 max-w-2xl text-ink-2">{children}</p>}
     </Reveal>
   );
@@ -51,13 +60,14 @@ interface BtnProps { children: ReactNode; variant?: 'solid' | 'line'; href?: str
 
 export function Button({ children, variant = 'solid', href, onClick, type = 'button', className = '' }: BtnProps) {
   const base =
-    'group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold transition duration-300 ease-brand hover:-translate-y-0.5 active:translate-y-0';
+    'group relative inline-flex items-center justify-center gap-2 overflow-hidden px-6 py-3.5 text-sm font-semibold transition duration-300 ease-brand hover:-translate-y-0.5 active:translate-y-0';
   const look =
     variant === 'solid'
       ? 'bg-cta text-cta-ink hover:shadow-[0_10px_30px_-12px_var(--ink-primary)]'
       : 'border border-ink/40 text-ink hover:border-ink';
   const inner = (
     <>
+      {variant === 'solid' && <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-[#1260b7]/30 transition-transform duration-700 ease-brand group-hover:translate-x-[400%]" />}
       {children}
       <ArrowRight size={16} aria-hidden className="transition-transform duration-300 ease-brand group-hover:translate-x-1" />
     </>

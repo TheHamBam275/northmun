@@ -3,14 +3,14 @@ import { AnimatePresence } from 'framer-motion';
 import { MonitorPlay, Plus } from 'lucide-react';
 import { submitAmendment, useStore, type AccessCode, type Action, type Amendment, type Resolution } from '../services/portalStore';
 import { Programme } from './Programme';
-import { committeeOf } from './kit';
+import { committeeOf, isWeekly, projectorHref } from './kit';
+import { VoteSheet } from './Vote';
 import { m } from 'framer-motion';
 import { EASE } from '../components/ui';
-import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, inputCls } from './kit';
+import { FloorStrip, AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, inputCls } from './kit';
 
 export const published = (r: Resolution) => r.approved && r.status !== 'Draft';
 const open = (r: Resolution) => r.status === 'On the Floor' || r.status === 'Submitted';
-const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 /** Live redline preview while the delegate writes the amendment. */
 function AmendForm({ me, resolutions, start, onDone }: {
@@ -25,7 +25,6 @@ function AmendForm({ me, resolutions, start, onDone }: {
   const [verb, setVerb] = useState(cur?.verb ?? '');
   const [text, setText] = useState(cur?.text ?? '');
   const [cls, setCls] = useState<'Friendly' | 'Unfriendly'>('Friendly');
-  const [co, setCo] = useState('');
   const [err, setErr] = useState('');
 
   const pick = (id: string) => {
@@ -48,7 +47,7 @@ function AmendForm({ me, resolutions, start, onDone }: {
     id: 'preview', code: 'Preview', committee: r.committee, resolutionId: r.id, action, classification: cls,
     clauseId: action === 'ADD' ? undefined : clauseId, afterId: action === 'ADD' ? (afterId === 'end' ? null : afterId) : undefined,
     verb: action === 'STRIKE' ? undefined : verb.trim(), text: action === 'STRIKE' ? undefined : text.trim(),
-    submitter: me.delegation ?? me.name, cosignatories: list(co), status: 'Pending Dais Review', at: Date.now(),
+    submitter: me.delegation ?? me.name, status: 'Pending Dais Review', at: Date.now(),
   };
 
   const submit = async (e: FormEvent) => {
@@ -108,7 +107,6 @@ function AmendForm({ me, resolutions, start, onDone }: {
             ))}
           </div>
         </fieldset>
-        <Field label="Co-signatories (comma separated)"><input className={inputCls} value={co} onChange={(e) => setCo(e.target.value)} placeholder="Japan, Malta" /></Field>
       </div>
       <div>
         <p className="meta text-ink-2">Live preview</p>
@@ -148,6 +146,7 @@ function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => vo
 
   return (
     <div>
+      <FloorStrip committee={me.committee!} />
       <div className="flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label="Resolutions" className="flex w-full gap-2 overflow-x-auto sm:w-auto sm:flex-1">
           {resolutions.map((x) => (
@@ -157,7 +156,7 @@ function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => vo
             </button>
           ))}
         </div>
-        <a href={`#projector-${me.committee?.toLowerCase()}`} className={btnLine}><MonitorPlay size={14} aria-hidden /> Projector</a>
+        <a href={projectorHref(me.committee ?? '')} className={btnLine}><MonitorPlay size={14} aria-hidden /> Projector</a>
         {amendable.length > 0 && (
           <button onClick={() => setForm({ resId: canAmend ? r.id : amendable[0].id })} className={btnSolid}><Plus size={14} aria-hidden /> Submit amendment</button>
         )}
@@ -253,8 +252,9 @@ export function DelegatePortal({ me, flash }: { me: AccessCode; flash: (m: strin
   const [tab, setTab] = useState<'floor' | 'prog' | 'about'>('floor');
   return (
     <div>
+      <VoteSheet me={me} />
       <div role="tablist" className="mb-6 flex gap-1 overflow-x-auto border-b border-hairline">
-        {([['floor', 'The floor'], ['prog', 'Programme'], ['about', 'My committee']] as const).map(([id, label]) => (
+        {([['floor', 'The floor'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['about', 'My committee']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
             {label}{tab === id && <m.span layoutId="del-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
           </button>

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Gavel, KeyRound, LogOut, Megaphone, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, LogOut, Megaphone, ShieldCheck, X } from 'lucide-react';
 import { conference } from '../data/conference';
-import { login, useStore, type AccessCode, type Role } from '../services/portalStore';
+import { CONF_KEY, login, useScope, useStore, type AccessCode, type Role } from '../services/portalStore';
+import Weekly from './Weekly';
+import { setScopeInfo } from './kit';
 import { EASE, Logo } from '../components/ui';
 import { DelegatePortal } from './Delegate';
 import { ChairPortal } from './Chair';
@@ -11,11 +13,7 @@ import { Projector } from './Projector';
 
 const SESSION = 'northmun-session';
 const roleName: Record<Role, string> = { delegate: 'Delegate Portal', chair: 'Chair Portal', secretariat: 'Secretariat' };
-const DEMO: [string, string][] = [
-  ['100001', 'Delegate · United Kingdom · UNSC'],
-  ['200001', 'Head Chair · UNSC'],
-  ['900001', 'Mustafa Burawi · Secretary-General'],
-];
+const OPENS = '23 April 2027';
 
 function Credit() {
   return (
@@ -26,34 +24,24 @@ function Credit() {
 }
 
 function Gate() {
-  const cards: [Role, ReactNode, string, string][] = [
-    ['delegate', <Users key="d" size={22} strokeWidth={1.5} />, 'Academic / Delegate', 'Read your committee’s resolutions as they change, follow amendments on the floor and send your own to the Dais.'],
-    ['chair', <Gavel key="c" size={22} strokeWidth={1.5} />, 'Chair', 'Run the committee from the Dais: review amendments, bring them to the floor, record votes and keep time.'],
-    ['secretariat', <ShieldCheck key="s" size={22} strokeWidth={1.5} />, 'Secretariat', 'Oversight of every committee, document approval, conference announcements and access codes.'],
-  ];
   return (
     <div data-surface="inverse" className="relative min-h-screen overflow-hidden bg-surface text-ink">
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(50% 60% at 50% 0%, rgba(18,96,183,0.3), transparent 70%)' }} />
-      <div className="relative mx-auto max-w-[1240px] px-5 py-8 sm:px-8">
-        <a href="#top" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> Back to the public site</a>
+      <div className="relative mx-auto max-w-[560px] px-5 py-8 sm:px-8">
+        <a href="#portal" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> Back</a>
         <div className="mt-12 text-center">
           <Logo variant="white" width={84} className="mx-auto" />
-          <h1 className="mt-6 text-5xl sm:text-6xl">Conference Portals</h1>
-          <p className="mx-auto mt-4 max-w-lg text-ink-2">The live resolution and amendment system for {conference.name}. Choose your portal and sign in with your six-digit access code.</p>
+          <h1 className="mt-6 text-5xl sm:text-6xl">Conference Portal</h1>
+          <p className="mx-auto mt-4 max-w-md text-ink-2">The live resolution and amendment system for {conference.name}. Delegates and Chairs receive their access when the conference opens.</p>
         </div>
-        <div className="mt-14 grid gap-px border border-hairline bg-[var(--border-hairline)] md:grid-cols-3">
-          {cards.map(([role, icon, title, body], i) => (
-            <m.a key={role} href={`#portal-${role}`} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.05 + i * 0.07 }}
-              className="group flex flex-col bg-surface p-8 transition-colors hover:bg-surface-elevated sm:p-10">
-              <span className="grid h-12 w-12 place-items-center border border-hairline text-accent">{icon}</span>
-              <h2 className="mt-8 text-3xl">{title}</h2>
-              <p className="mt-3 text-ink-2">{body}</p>
-              <span className="mt-auto inline-flex items-center gap-2 pt-10 text-sm font-semibold">
-                <span className="link-draw">Sign in</span><ArrowRight size={16} aria-hidden className="transition-transform group-hover:translate-x-1" />
-              </span>
-            </m.a>
-          ))}
-        </div>
+        <m.a href="#portal-secretariat" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.1 }}
+          className="group mt-12 flex flex-col border border-hairline bg-surface p-8 transition-colors hover:bg-surface-elevated sm:p-10">
+          <span className="grid h-12 w-12 place-items-center border border-hairline text-accent"><ShieldCheck size={22} strokeWidth={1.5} /></span>
+          <h2 className="mt-8 text-3xl">Secretariat</h2>
+          <p className="mt-3 text-ink-2">Sign in with your six-digit access code.</p>
+          <span className="mt-8 inline-flex items-center gap-2 text-sm font-semibold"><span className="link-draw">Sign in</span><ArrowRight size={16} aria-hidden className="transition-transform group-hover:translate-x-1" /></span>
+        </m.a>
+        <p className="meta mt-6 flex items-center justify-center gap-2 text-ink-2"><Lock size={13} aria-hidden /> Delegate and Chair portals open {OPENS}</p>
         <div className="mt-16 flex justify-center"><Credit /></div>
       </div>
     </div>
@@ -97,7 +85,6 @@ function CodeInput({ onComplete, error }: { onComplete: (code: string) => void; 
 function Login({ role, onIn }: { role: Role; onIn: (c: AccessCode) => void }) {
   const [err, setErr] = useState('');
   const [n, setN] = useState(0);
-  const [tray, setTray] = useState(false);
   const tryCode = async (code: string) => {
     const c = await login(code);
     if (!c) { setErr('That code is not recognised or has been revoked.'); setN((x) => x + 1); return; }
@@ -106,31 +93,13 @@ function Login({ role, onIn }: { role: Role; onIn: (c: AccessCode) => void }) {
   return (
     <div data-surface="inverse" className="grid min-h-screen place-items-center bg-surface px-5 py-10 text-ink">
       <div className="w-full max-w-md">
-        <a href="#portal" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> All portals</a>
+        <a href="#portal-conference" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> All portals</a>
         <div className="mt-6 border border-hairline bg-surface-elevated px-5 py-8 text-center sm:p-10">
           <Logo variant="white" width={64} className="mx-auto" />
-          <h1 className="mt-5 text-4xl">{roleName[role]}</h1>
+          <h1 className="mt-5 text-4xl">{role === 'secretariat' ? 'Conference Portal' : roleName[role]}</h1>
           <p className="mt-2 text-ink-2">Enter your six-digit access code.</p>
           <div className="mt-8"><CodeInput onComplete={tryCode} error={n} /></div>
           <p role="alert" className="mt-3 min-h-[1.5em] text-sm text-[var(--diff-strike-ink)]">{err}</p>
-          <div className="mt-4 border-t border-hairline pt-4 text-left">
-            <button onClick={() => setTray((t) => !t)} aria-expanded={tray} className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink">
-              <KeyRound size={14} aria-hidden /> Demo access codes
-            </button>
-            <AnimatePresence initial={false}>
-              {tray && (
-                <m.ul initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-3 space-y-1">
-                  {DEMO.map(([code, label]) => (
-                    <li key={code}>
-                      <button onClick={() => tryCode(code)} className="flex w-full items-center justify-between gap-3 border border-hairline px-3 py-2.5 text-left text-sm hover:border-ink">
-                        <span>{label}</span><span className="font-mono tracking-[0.2em] text-accent">{code}</span>
-                      </button>
-                    </li>
-                  ))}
-                </m.ul>
-              )}
-            </AnimatePresence>
-          </div>
         </div>
       </div>
     </div>
@@ -153,7 +122,9 @@ function Banner({ seen, onDismiss }: { seen: string[]; onDismiss: (id: string) =
   );
 }
 
-export default function Portal({ route }: { route: string }) {
+function ConferencePortal({ route }: { route: string }) {
+  useScope(CONF_KEY);
+  setScopeInfo([], false);
   const st = useStore();
   const [code, setCode] = useState<string | null>(() => { try { return sessionStorage.getItem(SESSION); } catch { return null; } });
   const me = st.codes.find((c) => c.code === code && c.active) ?? null;
@@ -209,4 +180,60 @@ export default function Portal({ route }: { route: string }) {
       </div>
     </div>
   );
+}
+
+function Start() {
+  const cards: [string, string, string, string][] = [
+    ['#weekly', 'Weekly MUN', 'For regular sessions. Create an account, host a session with your own committees and countries, or join one with a code.', 'Open'],
+    ['#portal-conference', 'Conference MUN', `The live system for ${conference.name}. Delegates, Chairs and the Secretariat sign in with their six-digit access codes.`, 'Open'],
+  ];
+  return (
+    <div data-surface="inverse" className="relative min-h-screen overflow-hidden bg-surface text-ink">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(50% 60% at 50% 0%, rgba(18,96,183,0.3), transparent 70%)' }} />
+      <div className="relative mx-auto max-w-[1000px] px-5 py-8 sm:px-8">
+        <a href="#top" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> Back to the public site</a>
+        <div className="mt-12 text-center">
+          <Logo variant="white" width={84} className="mx-auto" />
+          <h1 className="mt-6 text-5xl sm:text-6xl">Portals</h1>
+          <p className="mx-auto mt-4 max-w-lg text-ink-2">Choose where you are debating.</p>
+        </div>
+        <div className="mt-20 grid gap-14 md:grid-cols-2 md:gap-px md:border md:border-hairline md:bg-[var(--border-hairline)]">
+          {cards.map(([href, title, body], i) => {
+            const closed = href === '#portal-conference';
+            return (
+              <div key={href} className="relative">
+                {closed && (
+                  <m.div aria-hidden initial={{ opacity: 0, y: -8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease: EASE, delay: 0.5 }}
+                    className="pointer-events-none absolute -top-14 right-6 z-10 flex items-end gap-1 text-[#5B9BEA] sm:right-10">
+                    <span className="meta -rotate-3 pb-5 text-[#FFD60A]">Opens {OPENS}</span>
+                    <svg width="46" height="44" viewBox="0 0 46 44" fill="none" stroke="#FFD60A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4c18-4 34 6 33 28" /><path d="M28 26l9 10 8-11" /></svg>
+                  </m.div>
+                )}
+                <m.a href={href} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.05 + i * 0.08 }}
+                  className="group relative flex h-full flex-col overflow-hidden border border-hairline bg-surface p-8 transition-colors hover:bg-surface-elevated sm:p-10 md:border-0">
+                  <h2 className="text-4xl">{title}</h2>
+                  <p className="mt-3 text-ink-2">{body}</p>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-10 text-sm font-semibold"><span className="link-draw">Enter</span><ArrowRight size={16} aria-hidden className="transition-transform group-hover:translate-x-1" /></span>
+                  {closed && [24, -24].map((deg, k) => (
+                    <m.span key={deg} aria-hidden initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.3 + k * 0.18 }}
+                      style={{ rotate: deg, boxShadow: '0 3px 0 rgba(0,0,0,.45)' }}
+                      className="pointer-events-none absolute left-1/2 top-1/2 -ml-[90%] -mt-5 flex h-10 w-[180%] items-center justify-center overflow-hidden whitespace-nowrap border-y-[3px] border-[#111] bg-[#FFD60A] text-[13px] font-extrabold uppercase tracking-[0.3em] text-[#111]">
+                      {'Caution · Caution · Caution · Caution · Caution · Caution · Caution · Caution'}
+                    </m.span>
+                  ))}
+                </m.a>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-16 flex justify-center"><Credit /></div>
+      </div>
+    </div>
+  );
+}
+
+export default function Portal({ route }: { route: string }) {
+  if (route === 'weekly' || route.startsWith('weekly-')) return <Weekly route={route} />;
+  if (route === 'portal') return <Start />;
+  return <ConferencePortal route={route} />;
 }

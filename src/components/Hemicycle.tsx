@@ -76,7 +76,14 @@ export function Hemicycle() {
   const leave = () => { lit.current.forEach((i) => dots.current[i]?.removeAttribute('data-lit')); lit.current.clear(); };
 
   return (
-    <figure className="hemicycle relative">
+    <figure className="hemicycle relative [transform-style:preserve-3d] transition-transform duration-200 ease-out"
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+        e.currentTarget.style.transform = `perspective(900px) rotateY(${px * 18}deg) rotateX(${-py * 14}deg)`;
+      }}
+      onPointerLeave={(e) => { e.currentTarget.style.transform = ''; }}>
       <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={`w-full ${voting ? 'voting' : ''}`} onPointerMove={move} onPointerLeave={leave}
         role="img" aria-label="A chamber of 125 seats, one for each delegate">
         <path d={`M${CX - 70} ${CY} a70 70 0 0 1 140 0`} fill="none" stroke="var(--border-hairline)" />

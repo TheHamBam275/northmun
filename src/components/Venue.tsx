@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useInView } from 'framer-motion';
 import { BedDouble, MapPin, Plane, Plus, TrainFront } from 'lucide-react';
 import { conference, faqs } from '../data/conference';
 import { Reveal, SectionHead } from './ui';
@@ -7,17 +8,19 @@ const icons = { rail: TrainFront, air: Plane, bed: BedDouble, pin: MapPin };
 
 export function Venue() {
   const v = conference.venue;
+  const mapRef = useRef<SVGSVGElement>(null);
+  const mapSeen = useInView(mapRef, { once: true, amount: 0.4 });
   return (
     <section id="venue" data-surface="inverse" aria-labelledby="venue-title" className="relative overflow-hidden bg-surface py-24 sm:py-32">
       <div className="mx-auto grid max-w-[1440px] gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
         <div className="lg:col-span-5">
           <SectionHead id="venue-title" eyebrow="Venue & Newcastle" title={v.heading}>{v.intro}</SectionHead>
           <Reveal delay={0.1} className="mt-10">
-            <svg aria-hidden viewBox="0 0 400 200" className="hidden w-full max-w-md text-ink sm:block" fill="none" stroke="currentColor" strokeWidth="1">
+            <svg ref={mapRef} aria-hidden viewBox="0 0 400 200" className="hidden w-full max-w-md text-ink sm:block" fill="none" stroke="currentColor" strokeWidth="1">
               {[90, 65, 40, 15].map((r) => <circle key={r} cx="200" cy="100" r={r} opacity={0.25} />)}
               <path d="M0 100h400M200 0v200" opacity={0.25} />
-              <circle cx="200" cy="100" r="14" fill="none" stroke="var(--accent-brand)" className="ping" />
-              <circle cx="200" cy="100" r="14" fill="none" stroke="var(--accent-brand)" className="ping" style={{ animationDelay: '1.2s' }} />
+              <circle cx="200" cy="100" r="14" fill="none" stroke="var(--accent-brand)" className={mapSeen ? 'ping' : 'opacity-0'} />
+              <circle cx="200" cy="100" r="14" fill="none" stroke="var(--accent-brand)" className={mapSeen ? 'ping' : 'opacity-0'} style={{ animationDelay: '1.2s' }} />
               <circle cx="200" cy="100" r="4" fill="var(--accent-brand)" stroke="none" />
             </svg>
             <p className="meta mt-3 text-accent">{conference.coordinates}</p>

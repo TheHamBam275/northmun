@@ -1,6 +1,7 @@
 import { Maximize, X } from 'lucide-react';
 import { useStore } from '../services/portalStore';
 import { Logo } from '../components/ui';
+import { VoteBoard } from './Vote';
 import { Pill, Redline, ResolutionViewer, committeeOf, mmss, useTimeLeft } from './kit';
 
 /** Lecture-hall view: high contrast, large type, the resolution and the amendment being debated side by side. */
@@ -39,6 +40,7 @@ export function Projector({ committee, back }: { committee: string; back: string
       {timer && (
         <div className="h-1 bg-[var(--border-hairline)]"><div className="h-1 origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${(left ?? 0) / timer.duration})` }} /></div>
       )}
+      {st.ballots?.[committee] && <div className="p-3 sm:p-6 lg:px-10"><VoteBoard committee={committee} big /></div>}
       <main className={`grid gap-6 p-3 sm:gap-8 sm:p-6 lg:p-10 ${floor ? 'xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : ''}`}>
         {r ? <ResolutionViewer r={r} big highlight={floor?.clauseId} /> : <p className="py-24 text-center text-3xl text-ink-2">No resolution has been released to the floor yet.</p>}
         {floor && (

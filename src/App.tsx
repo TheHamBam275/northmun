@@ -14,9 +14,10 @@ import { Applications, InterestModal } from './components/Apply';
 import { Faq, Venue } from './components/Venue';
 import { Footer, StudioCredit } from './components/Footer';
 import { Manifesto } from './components/Manifesto';
+import { OutlineBand } from './components/Flourish';
 import { Marquee } from './components/Marquee';
 
-const isPortal = (h: string) => h === 'portal' || h.startsWith('portal-') || h.startsWith('projector-');
+const isPortal = (h: string) => h === 'portal' || h === 'weekly' || h.startsWith('weekly-') || h.startsWith('portal-') || h.startsWith('projector-');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Win = Window & { __lenis?: Lenis };
 
@@ -85,6 +86,7 @@ export default function App() {
         <Manifesto />
         <Address />
         <Marquee />
+        <OutlineBand />
         <Committees />
         <Schedule />
         <Applications onApply={apply} />

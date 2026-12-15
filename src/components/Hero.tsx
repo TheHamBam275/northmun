@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Hemicycle } from './Hemicycle';
+import { LeanText } from './Flourish';
 import { Magnetic } from './Magnetic';
 import { conference } from '../data/conference';
 import { Button, Logo } from './ui';
@@ -85,7 +86,7 @@ export function Hero() {
         <h1 id="hero-title" className="mt-10 max-w-[1240px] text-[clamp(2.6rem,8vw,7rem)] leading-[0.98]">
           {hero.lines.map((line, i) => (
             <span key={line} className="mask block">
-              <span className={`rise ${i === 0 ? 'font-sans font-extrabold tracking-[-0.04em] text-accent' : ''}`} style={{ ['--i' as string]: i }}>{line}</span>
+              <span className={`rise ${i === 0 ? 'font-sans font-extrabold tracking-[-0.04em] text-accent' : ''}`} style={{ ['--i' as string]: i }}>{i === 0 ? <LeanText text={line} /> : line}</span>
             </span>
           ))}
         </h1>

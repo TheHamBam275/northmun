@@ -15,6 +15,8 @@ export interface Committee {
   brief: string;
   agenda: string[];
   dais: string[];
+  /** Weekly sessions list their countries here; the conference derives them from its delegate codes. */
+  countries?: string[];
 }
 
 export interface ScheduleRow { time: string; title: string; detail: string; place?: string; dress?: string }

@@ -15,9 +15,9 @@ export function Programme({ focus }: { focus?: string }) {
   const st = useStore();
   const now = Date.now();
   const [filter, setFilter] = useState<string>('All');
-  const first = start('d1', '09:00');
+  const first = start('d1', '11:00');
   const lastDay = schedule[schedule.length - 1];
-  const end = start(lastDay.id, '14:30');
+  const end = start(lastDay.id, '16:30');
   const live = now >= first && now <= end;
   const todayIdx = Math.max(0, schedule.findIndex((d) => now < Date.parse(`${dayDate[d.id]}T23:59:00+01:00`)));
   const [dayId, setDayId] = useState(live ? schedule[todayIdx].id : schedule[0].id);
@@ -28,7 +28,7 @@ export function Programme({ focus }: { focus?: string }) {
   const rows = useMemo(() => day.rows.map((r, i) => {
     const s = start(day.id, r.time);
     const e = day.rows[i + 1] ? start(day.id, day.rows[i + 1].time) : s + 90 * 60000;
-    return { ...r, s, e, committeeRow: committees.some((c) => plan[c.code]?.[r.title]) };
+    return { ...r, s, e, committeeRow: committees.some((c) => plan[c.code]?.[`${day.id}:${r.title}`]) };
   }), [day]);
 
   const days = Math.ceil((first - now) / 86400000);
@@ -84,7 +84,7 @@ export function Programme({ focus }: { focus?: string }) {
                           <span className="font-mono text-sm">{c.code}{mine && <span className="ml-2 text-accent">yours</span>}</span>
                           {state && <Tag>{state}</Tag>}
                         </div>
-                        <p className="mt-1.5 text-sm">{plan[c.code]?.[r.title]}</p>
+                        <p className="mt-1.5 text-sm">{plan[c.code]?.[`${day.id}:${r.title}`]}</p>
                       </li>
                     );
                   })}

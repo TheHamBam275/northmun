@@ -79,36 +79,42 @@ const hall = '[Main hall TBC]';
 export const schedule: ScheduleDay[] = [
   {
     id: 'd1', day: 'Day 01', weekday: 'Friday', date: '23 April',
-    summary: 'Arrivals, the Opening Ceremony and the first session.',
+    summary: 'Registration, the Opening Ceremony, opening speeches and an evening social.',
     dress: 'Western Business Attire',
     rows: [
-      { time: '09:00', title: 'Registration', detail: 'Collect your badge, placard and delegate pack.', place: hall },
-      { time: '10:30', title: 'Opening Ceremony', detail: 'Welcome from the Secretary-General, followed by our keynote speaker.', place: hall },
-      { time: '12:30', title: 'Lunch', detail: 'A first chance to meet your committee.' },
-      { time: '14:00', title: 'Committee Session I', detail: 'Setting the agenda, opening speeches and first caucuses.', place: rooms },
-      { time: '17:30', title: 'Close of day', detail: 'Chairs brief their committees for tomorrow.' },
+      { time: '11:00', title: 'Registration opens', detail: 'Collect your badge, placard and delegate pack.', place: hall },
+      { time: '12:00', title: 'Opening Ceremony', detail: 'Welcome from the Secretary-General, followed by our keynote speaker.', place: hall },
+      { time: '13:30', title: 'Lunch', detail: 'A first chance to meet your committee.' },
+      { time: '14:00', title: 'Opening speeches + lobbying', detail: 'Opening speeches in every committee, and the first chance to find allies.', place: rooms },
+      { time: '16:00', title: 'End of Day 1', detail: 'Chairs brief their committees for tomorrow.' },
+      { time: '19:00', title: 'Social', detail: 'An evening out in the city.', place: '[Venue TBC]', dress: 'Smart Casual' },
     ],
   },
   {
     id: 'd2', day: 'Day 02', weekday: 'Saturday', date: '24 April',
-    summary: 'The longest day of debate, then an evening in Newcastle.',
+    summary: 'Three sessions of debate, a panel of speakers and an evening social.',
     dress: 'Western Business Attire',
     rows: [
-      { time: '09:30', title: 'Committee Session II', detail: 'Working papers take shape and blocs form.', place: rooms },
+      { time: '10:00', title: 'Session 1', detail: 'Working papers take shape and blocs form.', place: rooms },
       { time: '12:30', title: 'Lunch', detail: 'Break.' },
-      { time: '14:00', title: 'Committee Session III', detail: 'Draft resolutions are tabled and amended.', place: rooms },
-      { time: '17:30', title: 'Free lobbying', detail: 'Time to win votes before the final day.' },
-      { time: '19:30', title: 'Delegate Social', detail: 'An evening out in the city.', place: '[Venue TBC]', dress: 'Smart Casual' },
+      { time: '13:15', title: 'Session 2', detail: 'Draft resolutions are tabled and amended.', place: rooms },
+      { time: '14:45', title: 'Break + Panel of Speakers', detail: 'A break, then a panel of guest speakers.', place: hall },
+      { time: '16:15', title: 'Session 3', detail: 'Debate continues towards the final day.', place: rooms },
+      { time: '17:30', title: 'End of Day 2', detail: 'Time to win votes before the final day.' },
+      { time: '19:30', title: 'Social', detail: 'An evening out in the city.', place: '[Venue TBC]', dress: 'Smart Casual' },
     ],
   },
   {
     id: 'd3', day: 'Day 03', weekday: 'Sunday', date: '25 April',
-    summary: 'Final votes, awards and farewells.',
+    summary: 'Final votes, the Closing Ceremony and farewells.',
     dress: 'Western Business Attire',
     rows: [
-      { time: '09:30', title: 'Committee Session IV', detail: 'Last amendments and voting procedure.', place: rooms },
-      { time: '12:00', title: 'Closing Ceremony', detail: 'Committee reports, awards and closing remarks.', place: hall },
-      { time: '13:30', title: 'Farewell lunch', detail: 'Departures from 14:30.' },
+      { time: '10:00', title: 'Session 1', detail: 'Last amendments.', place: rooms },
+      { time: '12:30', title: 'Lunch', detail: 'Break.' },
+      { time: '13:15', title: 'Session 2', detail: 'Voting procedure on every draft.', place: rooms },
+      { time: '14:45', title: 'Break', detail: 'A short break before the ceremony.' },
+      { time: '15:00', title: 'Closing Ceremony', detail: 'Committee reports, awards and closing remarks.', place: hall },
+      { time: '16:30', title: 'End of Conference', detail: 'Thank you for joining NORTHMUN I.' },
     ],
   },
 ];
@@ -137,6 +143,7 @@ export const faqs: Faq[] = [
   { q: 'What should I wear?', a: 'Western Business Attire for all sessions and ceremonies: a suit, or a blazer with tailored trousers or a skirt. The Saturday social is Smart Casual.' },
   { q: 'How much does it cost?', a: 'The delegate fee is [Delegate Fee TBA]. It will be announced when applications open. If you register your interest now, you will hear first.' },
   { q: 'Can my society bring a delegation?', a: 'Yes, and we would like you to. Every university delegation gets a named contact on the Secretariat for placements, travel and anything else.' },
+  { q: 'How can I contact the Secretariat?', a: 'Email mustafa@northmun.com. Our contact email is the quickest way to reach us with any question.' },
   { q: 'How do I get to Newcastle?', a: 'Newcastle Central Station is on the East Coast Main Line, under three hours from London. Newcastle International Airport is linked to the city centre by Metro. More in the Venue section.' },
 ];
 
@@ -191,9 +198,9 @@ export const conference = {
   },
   footer: {
     instagram: { handle: '@northmun.ncl', url: 'https://www.instagram.com/northmun.ncl/' },
-    email: '[secretariat@northmun.org]',
+    email: 'mustafa@northmun.com',
     attribution: 'The flagship conference of the Northumbria Model United Nations Society, hosted at Northumbria University, Newcastle upon Tyne.',
     society: { handle: '@northumbriamunsoc', url: 'https://www.instagram.com/northumbriamunsoc/' },
   },
-  studioCredit: { label: 'Designed & Engineered by', name: 'BURAWI LIMITED', url: '[BURAWI_LIMITED_URL]' },
+  studioCredit: { label: 'Designed & Engineered by', name: 'BURAWI LIMITED', url: '[BURAWI_LIMITED_URL]', email: 'mohamed.burawi275@gmail.com', code: 'NORTHMUN27' },
 };

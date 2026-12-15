@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { m, useAnimationFrame, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'framer-motion';
 
-const ITEMS = ['193 Member States', 'Four committees', 'Four levels', 'Newcastle upon Tyne', '23–25 April 2027', 'Northumbria University'];
+const ITEMS = ['Up to 150 delegates', 'Four committees', 'Four levels', 'Newcastle upon Tyne', '23–25 April 2027', 'Northumbria University'];
 
 /** A news-ticker band. It drifts on its own, speeds up with scroll speed and reverses when you scroll back up. */
 export function Marquee() {

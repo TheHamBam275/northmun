@@ -152,7 +152,7 @@ function Broadcasts({ me }: { me: AccessCode }) {
   const { broadcasts } = useStore();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const presets = ['Crisis update', 'Lunch break extended by 15 minutes', 'Resolution submission closes in 20 minutes'];
+  const presets = ['Important update', 'Lunch break extended by 15 minutes', 'Resolution submission closes in 20 minutes'];
   const send = (e: FormEvent) => { e.preventDefault(); if (title.trim()) { broadcast(title.trim(), body.trim(), me.name); setTitle(''); setBody(''); } };
   return (
     <div className="grid gap-8 lg:grid-cols-[420px_1fr]">

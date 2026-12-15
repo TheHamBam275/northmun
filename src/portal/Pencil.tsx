@@ -15,15 +15,15 @@ export function PencilText({ className = '' }: { className?: string }) {
     const wait = (ms: number) => new Promise<void>((r) => timers.push(window.setTimeout(r, ms)));
     const run = async () => {
       setMode('write');
-      for (let i = 1; i <= WRONG.length && !dead; i++) { setText(WRONG.slice(0, i)); await wait(14 + Math.random() * 14); }
-      await wait(180);                                            // notices the slip
+      for (let i = 1; i <= WRONG.length && !dead; i++) { setText(WRONG.slice(0, i)); await wait(30 + Math.random() * 22); }
+      await wait(350);                                            // notices the slip
       setMode('erase');                                           // flips the pencil: pink end down
-      await wait(90);
-      for (let i = WRONG.length - 1; i >= 'Opens 23 Apr'.length && !dead; i--) { setText(WRONG.slice(0, i)); await wait(42); } // rubs it out
-      await wait(60);
+      await wait(180);
+      for (let i = WRONG.length - 1; i >= 'Opens 23 Apr'.length && !dead; i--) { setText(WRONG.slice(0, i)); await wait(130); } // rubs it out
+      await wait(150);
       setMode('write');
-      await wait(90);
-      for (let i = 'Opens 23 Apr'.length + 1; i <= FULL.length && !dead; i++) { setText(FULL.slice(0, i)); await wait(14 + Math.random() * 14); }
+      await wait(160);
+      for (let i = 'Opens 23 Apr'.length + 1; i <= FULL.length && !dead; i++) { setText(FULL.slice(0, i)); await wait(30 + Math.random() * 22); }
       setMode('idle');
     };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(); } }, { threshold: 0.6 });

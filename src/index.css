@@ -1,0 +1,71 @@
+@import './styles/tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; scrollbar-gutter: stable; background: #0a0b0d; }
+  body { @apply bg-surface text-ink font-sans antialiased; font-size: 16px; line-height: 1.65; }
+  h1, h2, h3 { @apply font-serif font-normal; letter-spacing: -0.025em; }
+  :focus-visible { outline: 2px solid var(--accent-brand); outline-offset: 3px; border-radius: 2px; }
+  ::selection { background: var(--accent-brand); color: #fff; }
+}
+
+@layer components {
+  .meta { @apply font-mono text-[11px] uppercase tracking-meta; }
+  .link-draw { position: relative; }
+  .link-draw::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease);
+  }
+  .link-draw:hover::after, .link-draw:focus-visible::after, .link-draw[aria-current]::after { transform: scaleX(1); }
+}
+
+/* Hero masked reveal: pure CSS so it starts on first paint, no JS wait. 100ms stagger tail + 450ms = 550ms. */
+.mask { overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.rise { display: block; animation: rise 450ms var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+.fade-in { animation: fade 450ms var(--ease) 100ms both; }
+@keyframes fade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------- Hemicycle (hero) ---------- */
+.hemicycle .seat {
+  fill: var(--ink-secondary);
+  opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.5s var(--ease), opacity 0.5s var(--ease), transform 0.35s var(--ease);
+  animation: seat-in 1s var(--ease) backwards;
+  animation-delay: calc(350ms + var(--i) * 4ms);
+}
+@keyframes seat-in { from { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+.hemicycle .seat[data-lit] { fill: var(--accent-brand); opacity: 1; transform: scale(1.7); transition-delay: 0s; }
+.hemicycle .voting .seat { transition-delay: calc(var(--i) * 7ms); opacity: 1; }
+.hemicycle .voting .seat[data-v='y'] { fill: #3fbf7f; }
+.hemicycle .voting .seat[data-v='n'] { fill: #e0335f; }
+.hemicycle .voting .seat[data-v='a'] { fill: var(--ink-primary); opacity: 0.28; }
+.hemicycle .podium { animation: fade 600ms var(--ease) 200ms backwards; }
+.hemicycle .tally { animation: fade 400ms var(--ease) both; }
+
+/* Committee cards: a soft light follows the cursor */
+.spot::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s var(--ease);
+  background: radial-gradient(360px circle at var(--x, 50%) var(--y, 50%), rgba(18, 96, 183, 0.13), transparent 60%);
+}
+.spot:hover::before { opacity: 1; }
+
+/* Same-document view transitions between the site and the portals */
+::view-transition-old(root) { animation: vt-out 380ms var(--ease) both; }
+::view-transition-new(root) { animation: vt-in 520ms var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.985); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* Venue: radar ping on the campus coordinates */
+.ping { transform-box: fill-box; transform-origin: center; animation: ping 2.4s var(--ease) infinite; }
+@keyframes ping { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(5); opacity: 0; } }

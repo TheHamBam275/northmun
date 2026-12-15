@@ -1,0 +1,48 @@
+/* NORTHMUN I design tokens. Brand blue sampled from the official logo (#1260B7).
+   Cream #F4F0E4 sampled from @northmun.ncl posts; obsidian from the Northumbria palette. Crimson (#DC0046) is
+   deliberately unused: it clashes with the logo blue. */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Daylight editorial band (default) */
+  --surface-primary: #f4f0e4;
+  --surface-inverse: #0a0b0d;
+  --surface-elevated: #ffffff;
+  --ink-primary: #0a0b0d;
+  --ink-secondary: #4a4f5a;
+  --accent-brand: #1260b7; /* 5.6:1 on #F4F0E4 */
+  --border-hairline: rgba(10, 11, 13, 0.14);
+  --cta-bg: #0a0b0d;
+  --cta-ink: #f4f0e4;
+  /* Legislative redlines: emerald insertions, Northumbria crimson strikes */
+  --diff-add-bg: #e2f3e9;
+  --diff-add-ink: #14613f;   /* 6.6:1 on its bg */
+  --diff-strike-bg: #fbe3ea;
+  --diff-strike-ink: #b0003a; /* 6.0:1 on its bg */
+}
+
+/* Portal workspace: neutral daylight canvas and white document paper for long reading */
+[data-surface='paper'] {
+  --surface-primary: #fafafa;
+  --surface-elevated: #ffffff;
+  --cta-ink: #fafafa;
+}
+
+/* Obsidian band: re-declare every token so descendants resolve against it */
+[data-surface='inverse'] {
+  --surface-primary: #0a0b0d;
+  --surface-elevated: #111317;
+  --ink-primary: #fafafa;
+  --ink-secondary: #a3a9b5; /* 8.2:1 on #0A0B0D */
+  --accent-brand: #5b9bea; /* lightened logo blue, 6.9:1 on #0A0B0D */
+  --border-hairline: rgba(250, 250, 250, 0.14);
+  --cta-bg: #ffffff;
+  --cta-ink: #0a0b0d;
+  --diff-add-bg: rgba(52, 168, 108, 0.18);
+  --diff-add-ink: #8ee6b4;
+  --diff-strike-bg: rgba(220, 0, 70, 0.22);
+  --diff-strike-ink: #ff9ab4;
+}
+
+/* Bands set their own colour so inherited text follows the band, not <body> */
+[data-surface] { color: var(--ink-primary); }

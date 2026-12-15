@@ -1,0 +1,99 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+// Portals load on demand so the public homepage stays light.
+const Portal = lazy(() => import('./portal/Portal'));
+import { Nav } from './components/Nav';
+import { Hero } from './components/Hero';
+import { Address, StatGrid } from './components/Overview';
+import { Committees } from './components/Committees';
+import { Schedule } from './components/Schedule';
+import { Applications, InterestModal } from './components/Apply';
+import { Faq, Venue } from './components/Venue';
+import { Footer, StudioCredit } from './components/Footer';
+import { Manifesto } from './components/Manifesto';
+import { Marquee } from './components/Marquee';
+
+const isPortal = (h: string) => h === 'portal' || h.startsWith('portal-') || h.startsWith('projector-');
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+type Win = Window & { __lenis?: Lenis };
+
+export default function App() {
+  const [tier, setTier] = useState<string | null>(null);
+  const apply = (id = 'individual') => setTier(id);
+  const [hash, setHash] = useState(() => location.hash.slice(1));
+  const hashRef = useRef(hash);
+  useEffect(() => {
+    // Moving into, out of or around the portals cross-fades the whole page (View Transitions API, where supported).
+    const on = () => {
+      const next = location.hash.slice(1);
+      const prev = hashRef.current;
+      hashRef.current = next;
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+      if ((isPortal(next) || isPortal(prev)) && doc.startViewTransition && !calm()) doc.startViewTransition(() => flushSync(() => setHash(next)));
+      else setHash(next);
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  // Replay the intro animations whenever the page is shown again: tab becomes visible, page is restored
+  // from the back/forward cache, or the hosting frame goes from hidden (0 width) back to visible.
+  const [replay, setReplay] = useState(0);
+  useEffect(() => {
+    let w = window.innerWidth;
+    const again = () => { setReplay((n) => n + 1); window.scrollTo({ top: 0, behavior: 'instant' }); };
+    const vis = () => { if (document.visibilityState === 'visible') again(); };
+    const show = (e: PageTransitionEvent) => { if (e.persisted) again(); };
+    const size = () => { if (w === 0 && window.innerWidth > 0) again(); w = window.innerWidth; };
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('pageshow', show);
+    window.addEventListener('resize', size);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('pageshow', show);
+      window.removeEventListener('resize', size);
+    };
+  }, []);
+  const inPortal = isPortal(hash);
+  // Smooth, weighted scrolling on the public site for mouse and trackpad users only. Touch keeps native
+  // momentum, reduced-motion users keep instant scrolling, and the portals stay native for fast reading.
+  useEffect(() => {
+    if (inPortal || calm() || !matchMedia('(pointer: fine)').matches) return;
+    const lenis = new Lenis({ autoRaf: true, lerp: 0.1 });
+    (window as Win).__lenis = lenis;
+    return () => { lenis.destroy(); delete (window as Win).__lenis; };
+  }, [inPortal]);
+  // Section anchors don't exist while the portal is mounted, so scroll once the site renders.
+  useEffect(() => {
+    if (inPortal) { window.scrollTo(0, 0); return; }
+    const el = hash ? document.getElementById(hash) : null;
+    if (!el) return;
+    const lenis = (window as Win).__lenis;
+    if (lenis) lenis.scrollTo(el); else el.scrollIntoView(); // html scroll-padding-top clears the fixed nav
+  }, [hash, inPortal]);
+
+  if (inPortal) return <Suspense fallback={<div className="min-h-screen bg-[#0a0b0d]" />}><Portal route={hash} /></Suspense>;
+  return (
+    <div key={replay}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2 focus:text-black">Skip to content</a>
+      <Nav onApply={() => apply()} />
+      <main id="main">
+        <Hero />
+        <StatGrid />
+        <Manifesto />
+        <Address />
+        <Marquee />
+        <Committees />
+        <Schedule />
+        <Applications onApply={apply} />
+        <Venue />
+        <Faq />
+      </main>
+      <StudioCredit />
+      <Footer />
+      <InterestModal tierId={tier} onClose={() => setTier(null)} />
+    </div>
+  );
+}

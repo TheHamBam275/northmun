@@ -1,0 +1,315 @@
+import { useState, type FormEvent } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setSpeakers, setTimer, uid, useStore,
+  type AccessCode, type Amendment, type Clause, type Preamble, type Resolution, type SessionState,
+} from '../services/portalStore';
+import { EASE } from '../components/ui';
+import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, committeeOf, inputCls, mmss, useTimeLeft } from './kit';
+
+const STATES: SessionState[] = ['In Session', 'Moderated Caucus', 'Unmoderated Caucus', 'Voting Procedure'];
+const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+
+function Timer({ committee }: { committee: string }) {
+  const t = useStore().timers[committee];
+  const left = useTimeLeft(t) ?? 0;
+  const set = (duration: number) => setTimer(committee, { duration, endsAt: null, left: duration });
+  const play = () => t && setTimer(committee, { ...t, endsAt: Date.now() + left });
+  const pause = () => t && setTimer(committee, { ...t, endsAt: null, left });
+  const pct = t ? (left / t.duration) * 100 : 0;
+  return (
+    <section className="border border-hairline bg-surface-elevated p-5">
+      <h3 className="meta text-ink-2">Speaker / caucus timer</h3>
+      <p className={`mt-2 font-mono text-6xl tabular-nums ${t && left === 0 ? 'text-[var(--diff-strike-ink)]' : ''}`} style={{ fontVariantNumeric: 'tabular-nums' }} aria-live="off">
+        {t ? mmss(left) : '0:00'}
+      </p>
+      <div className="mt-3 h-1 bg-[var(--border-hairline)]"><div className="h-1 origin-left bg-accent" style={{ transform: `scaleX(${pct / 100})` }} /></div>
+      <div className="mt-4 grid grid-cols-4 gap-1">
+        {[60, 90, 120, 600].map((s) => <button key={s} onClick={() => set(s * 1000)} className={btnLine}>{mmss(s * 1000)}</button>)}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-1">
+        {t?.endsAt ? <button onClick={pause} className={btnSolid}><Pause size={14} aria-hidden /> Pause</button>
+          : <button onClick={play} disabled={!t || left === 0} className={btnSolid}><Play size={14} aria-hidden /> Start</button>}
+        <button onClick={() => t && set(t.duration)} disabled={!t} className={btnLine}><RotateCcw size={14} aria-hidden /> Reset</button>
+      </div>
+    </section>
+  );
+}
+
+function Speakers({ committee }: { committee: string }) {
+  const q = useStore().speakers[committee] ?? [];
+  const [v, setV] = useState('');
+  const add = (e: FormEvent) => { e.preventDefault(); if (v.trim()) { setSpeakers(committee, [...q, v.trim()]); setV(''); } };
+  return (
+    <section className="border border-hairline bg-surface-elevated p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="meta text-ink-2">Speakers' list</h3>
+        <button onClick={() => setSpeakers(committee, q.slice(1))} disabled={!q.length} className="meta text-accent disabled:opacity-40">Next speaker →</button>
+      </div>
+      <ol className="mt-3 space-y-1">
+        <AnimatePresence initial={false}>
+          {q.map((s, i) => (
+            <m.li key={s + i} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}
+              className={`flex items-center justify-between px-2 py-1.5 ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
+              <span><span className="mr-2 font-mono text-ink-2">{i + 1}</span>{s}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
+              <button onClick={() => setSpeakers(committee, q.filter((_, j) => j !== i))} aria-label={`Remove ${s}`} className="text-ink-2 hover:text-ink"><X size={14} /></button>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ol>
+      {!q.length && <p className="text-sm text-ink-2">The list is empty.</p>}
+      <form onSubmit={add} className="mt-3 flex gap-1">
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Add a delegation" aria-label="Add a delegation" className={inputCls} />
+        <button className={btnLine} aria-label="Add"><Plus size={14} /></button>
+      </form>
+    </section>
+  );
+}
+
+function ReturnNote({ onSend }: { onSend: (note: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState('');
+  if (!open) return <button onClick={() => setOpen(true)} className={btnLine}>Return for edits</button>;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) onSend(v.trim()); }} className="flex w-full gap-1">
+      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="Short note to the delegation" aria-label="Note to the delegation" className={inputCls} />
+      <button className={btnSolid}>Send</button>
+    </form>
+  );
+}
+
+function Queue({ me, committee, flash }: { me: AccessCode; committee: string; flash: (m: string) => void }) {
+  const st = useStore();
+  const ams = st.amendments.filter((a) => a.committee === committee);
+  const res = (a: Amendment) => st.resolutions.find((r) => r.id === a.resolutionId);
+  const [showClosed, setShowClosed] = useState(false);
+  const pass = async (a: Amendment) => { const err = await passAmendment(a.id, me.name); flash(err ?? `${a.code} passed and merged into ${res(a)?.code}.`); };
+  const act = (a: Amendment) => {
+    const fail = <button onClick={() => setAmendment(a.id, 'Failed', me.name)} className={btnLine}>Mark failed</button>;
+    if (a.status === 'Pending Dais Review') return (<>
+      <button onClick={() => setAmendment(a.id, 'Approved · Queued', me.name)} className={btnSolid}>Approve &amp; queue</button>
+      <button onClick={() => setAmendment(a.id, 'On the Floor', me.name)} className={btnLine}>Bring to floor</button>
+      <ReturnNote onSend={(n) => setAmendment(a.id, 'Returned', me.name, n)} />
+    </>);
+    if (a.status === 'Approved · Queued') return (<>
+      <button onClick={() => setAmendment(a.id, 'On the Floor', me.name)} className={btnSolid}>Bring to floor</button>
+      <button onClick={() => setAmendment(a.id, 'Tabled', me.name)} className={btnLine}>Table</button>{fail}
+    </>);
+    if (a.status === 'On the Floor') return (<>
+      <button onClick={() => pass(a)} className={btnSolid}>Mark passed &amp; apply</button>{fail}
+      <button onClick={() => setAmendment(a.id, 'Tabled', me.name)} className={btnLine}>Table</button>
+    </>);
+    return null;
+  };
+  const groups: [string, Amendment[]][] = [
+    ['On the floor', ams.filter((a) => a.status === 'On the Floor')],
+    ['Pending Dais review', ams.filter((a) => a.status === 'Pending Dais Review')],
+    ['Approved · queued', ams.filter((a) => a.status === 'Approved · Queued')],
+  ];
+  const closed = ams.filter((a) => ['Passed', 'Failed', 'Tabled', 'Returned'].includes(a.status));
+  return (
+    <div className="space-y-10">
+      {groups.map(([label, items]) => (
+        <section key={label}>
+          <h3 className="meta text-ink-2">{label} <span className="text-accent">{items.length}</span></h3>
+          <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            {items.length ? items.map((a) => <AmendmentCard key={a.id} a={a} r={res(a)} actions={act(a)} />) : <p className="text-sm text-ink-2">None.</p>}
+          </div>
+        </section>
+      ))}
+      <section>
+        <button onClick={() => setShowClosed((v) => !v)} aria-expanded={showClosed} className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink">
+          Decided ({closed.length}) <ChevronDown size={14} className={`transition-transform ${showClosed ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+        {showClosed && <div className="mt-3 grid gap-3 xl:grid-cols-2">{closed.map((a) => <AmendmentCard key={a.id} a={a} r={res(a)} />)}</div>}
+      </section>
+    </div>
+  );
+}
+
+function Builder({ committee, base, onDone }: { committee: string; base?: Resolution; onDone: (r: Resolution) => void }) {
+  const c = committeeOf(committee)!;
+  const [title, setTitle] = useState(base?.title ?? '');
+  const [topic, setTopic] = useState(base?.topic ?? 1);
+  const [sub, setSub] = useState(base?.submitters.join(', ') ?? '');
+  const [co, setCo] = useState(base?.cosubmitters.join(', ') ?? '');
+  const [sig, setSig] = useState(base?.signatories.join(', ') ?? '');
+  const [pre, setPre] = useState<Preamble[]>(base?.preamble ?? [{ verb: 'Recognising', text: '' }]);
+  const [ops, setOps] = useState<Clause[]>(base?.operative ?? [{ id: uid(), verb: 'Calls upon', text: '' }]);
+  const [err, setErr] = useState('');
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const p = pre.filter((x) => x.text.trim()), o = ops.filter((x) => x.text.trim());
+    if (title.trim().length < 6 || !list(sub).length || !o.length) return setErr('Add a title, at least one submitter and one operative clause.');
+    onDone({
+      id: base?.id ?? uid(), committee, code: base?.code ?? nextResCode(committee, topic), title: title.trim(), topic, status: base?.status ?? 'Draft',
+      approved: base?.approved ?? false, submitters: list(sub), cosubmitters: list(co), signatories: list(sig),
+      preamble: p, operative: o.map((x) => ({ ...x, subs: x.subs?.filter(Boolean).length ? x.subs.filter(Boolean) : undefined })),
+      version: base?.version ?? 0, history: base?.history ?? [], at: base?.at ?? Date.now(),
+    });
+  };
+  const row = 'grid gap-2 sm:grid-cols-[170px_1fr_auto]';
+  return (
+    <form onSubmit={save} className="space-y-6">
+      <Field label="Title"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field label="Agenda topic">
+        <select className={inputCls} value={topic} onChange={(e) => setTopic(Number(e.target.value))} disabled={!!base}>
+          {c.agenda.map((a, i) => <option key={a} value={i + 1}>Topic {i + 1}: {a}</option>)}
+        </select>
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Submitters"><input className={inputCls} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="United Kingdom" /></Field>
+        <Field label="Co-submitters"><input className={inputCls} value={co} onChange={(e) => setCo(e.target.value)} /></Field>
+        <Field label="Signatories"><input className={inputCls} value={sig} onChange={(e) => setSig(e.target.value)} /></Field>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="meta text-ink-2">Preambulatory clauses</legend>
+        {pre.map((p, i) => (
+          <div key={i} className={row}>
+            <input aria-label="Verb" className={`${inputCls} italic`} value={p.verb} onChange={(e) => setPre(pre.map((x, j) => (j === i ? { ...x, verb: e.target.value } : x)))} />
+            <input aria-label="Text" className={inputCls} value={p.text} onChange={(e) => setPre(pre.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+            <button type="button" onClick={() => setPre(pre.filter((_, j) => j !== i))} aria-label="Remove clause" className={btnLine}><Trash2 size={14} /></button>
+          </div>
+        ))}
+        <button type="button" onClick={() => setPre([...pre, { verb: '', text: '' }])} className={btnLine}><Plus size={14} aria-hidden /> Preambulatory clause</button>
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="meta text-ink-2">Operative clauses</legend>
+        {ops.map((o, i) => (
+          <div key={o.id} className="border-l-2 border-hairline pl-3">
+            <div className={row}>
+              <input aria-label={`Clause ${i + 1} verb`} className={`${inputCls} font-semibold`} value={o.verb} onChange={(e) => setOps(ops.map((x) => (x.id === o.id ? { ...x, verb: e.target.value } : x)))} />
+              <textarea aria-label={`Clause ${i + 1} text`} rows={2} className={inputCls} value={o.text} onChange={(e) => setOps(ops.map((x) => (x.id === o.id ? { ...x, text: e.target.value } : x)))} />
+              <button type="button" onClick={() => setOps(ops.filter((x) => x.id !== o.id))} aria-label="Remove clause" className={btnLine}><Trash2 size={14} /></button>
+            </div>
+            <textarea aria-label={`Clause ${i + 1} sub-clauses`} rows={2} placeholder="Sub-clauses, one per line (optional)" className={`${inputCls} mt-2 text-sm`}
+              value={(o.subs ?? []).join('\n')} onChange={(e) => setOps(ops.map((x) => (x.id === o.id ? { ...x, subs: e.target.value.split('\n') } : x)))} />
+          </div>
+        ))}
+        <button type="button" onClick={() => setOps([...ops, { id: uid(), verb: '', text: '' }])} className={btnLine}><Plus size={14} aria-hidden /> Operative clause</button>
+      </fieldset>
+      {err && <p role="alert" className="text-sm text-[var(--diff-strike-ink)]">{err}</p>}
+      <button className={`${btnSolid} w-full py-3.5`}>Save draft</button>
+    </form>
+  );
+}
+
+function Vote({ r, who, onDone }: { r: Resolution; who: string; onDone: (m: string) => void }) {
+  const [v, setV] = useState({ for: 0, against: 0, abstain: 0 });
+  const record = (e: FormEvent) => {
+    e.preventDefault();
+    const status = v.for > v.against ? 'Passed' : 'Failed';
+    setResolution(r.id, { status, votes: v }, who, `${r.code} ${status} (${v.for}–${v.against}–${v.abstain})`);
+    onDone(`${r.code} ${status.toLowerCase()}, ${v.for} to ${v.against} with ${v.abstain} abstaining.`);
+  };
+  return (
+    <form onSubmit={record} className="flex flex-wrap items-end gap-2 border border-hairline bg-surface-elevated p-4">
+      <p className="meta w-full text-ink-2">Record the vote</p>
+      {(['for', 'against', 'abstain'] as const).map((k) => (
+        <label key={k} className="w-24"><span className="meta text-ink-2">{k}</span>
+          <input type="number" min={0} className={`${inputCls} mt-1 font-mono`} value={v[k]} onChange={(e) => setV({ ...v, [k]: Math.max(0, Number(e.target.value)) })} />
+        </label>
+      ))}
+      <button className={btnSolid}>Record result</button>
+    </form>
+  );
+}
+
+function Resolutions({ me, committee, flash }: { me: AccessCode; committee: string; flash: (m: string) => void }) {
+  const st = useStore();
+  const rs = st.resolutions.filter((r) => r.committee === committee);
+  const [sel, setSel] = useState<string | null>(null);
+  const r = rs.find((x) => x.id === sel) ?? rs[0];
+  const [build, setBuild] = useState<Resolution | 'new' | null>(null);
+  const [hist, setHist] = useState(false);
+  const toFloor = () => {
+    rs.filter((x) => x.status === 'On the Floor' && x.id !== r.id).forEach((x) => setResolution(x.id, { status: 'Submitted' }, me.name, `${x.code} taken off the floor`));
+    setResolution(r.id, { status: 'On the Floor' }, me.name, `${r.code} brought to the floor`);
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {rs.map((x) => (
+          <button key={x.id} onClick={() => setSel(x.id)} aria-pressed={x.id === r?.id}
+            className={`flex items-center gap-2 border px-3 py-2 ${x.id === r?.id ? 'border-ink bg-surface-elevated' : 'border-hairline hover:border-ink'}`}>
+            <span className="font-mono text-sm">{x.code}</span><Pill s={x.status} />
+          </button>
+        ))}
+        <button onClick={() => setBuild('new')} className={`${btnSolid} ml-auto`}><Plus size={14} aria-hidden /> New resolution</button>
+      </div>
+      {r ? (
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {r.status === 'Draft' && <>
+              <button onClick={() => setBuild(r)} className={btnLine}>Edit draft</button>
+              <button onClick={() => { setResolution(r.id, { status: 'Submitted' }, me.name, `${r.code} sent for Secretariat approval`); flash(`${r.code} sent to the Secretariat for approval.`); }} className={btnSolid}>Submit to Secretariat</button>
+            </>}
+            {r.status === 'Submitted' && (r.approved
+              ? <button onClick={toFloor} className={btnSolid}>Bring to the floor</button>
+              : <p className="meta self-center text-[#9a6700]">Awaiting Secretariat approval before it can go to the floor</p>)}
+            {r.status === 'On the Floor' && <button onClick={() => setResolution(r.id, { status: 'Submitted' }, me.name, `${r.code} taken off the floor`)} className={btnLine}>Take off the floor</button>}
+          </div>
+          {r.status === 'On the Floor' && <Vote r={r} who={me.name} onDone={flash} />}
+          <ResolutionViewer r={r} onHistory={() => setHist(true)} />
+        </div>
+      ) : <p className="py-16 text-center text-ink-2">No resolutions yet. Draft the first one with the clause builder.</p>}
+      <AnimatePresence>
+        {build && (
+          <Drawer wide title={build === 'new' ? 'New resolution' : `Edit ${build.code}`} onClose={() => setBuild(null)}>
+            <Builder committee={committee} base={build === 'new' ? undefined : build}
+              onDone={(nr) => { saveResolution(nr, me.name); setSel(nr.id); setBuild(null); flash(`${nr.code} saved as a draft.`); }} />
+          </Drawer>
+        )}
+        {hist && r && <HistoryDrawer r={r} onClose={() => setHist(false)} />}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) => void }) {
+  const committee = me.committee!;
+  const st = useStore();
+  const session = st.sessions[committee] ?? 'In Session';
+  const pending = st.amendments.filter((a) => a.committee === committee && a.status === 'Pending Dais Review').length;
+  const [tab, setTab] = useState<'queue' | 'res' | 'tools'>('queue');
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3 border border-hairline bg-surface-elevated p-3">
+        <span className="font-mono text-lg">{committee}</span>
+        <div role="radiogroup" aria-label="Floor status" className="order-last grid w-full grid-cols-2 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
+          {STATES.map((s) => (
+            <button key={s} role="radio" aria-checked={session === s} onClick={() => setSession(committee, s, me.name)}
+              className={`meta relative px-3 py-2.5 sm:py-2 ${session === s ? 'text-cta-ink' : 'text-ink-2 hover:text-ink'}`}>
+              {session === s && <m.span layoutId="session-pill" className="absolute inset-0 bg-cta" transition={{ duration: 0.2, ease: EASE }} />}
+              <span className="relative">{s}</span>
+            </button>
+          ))}
+        </div>
+        <a href={`#projector-${committee.toLowerCase()}`} className={`${btnSolid} ml-auto sm:ml-0`}><MonitorPlay size={14} aria-hidden /> <span className="hidden sm:inline">Launch</span> projector</a>
+      </div>
+
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div>
+          <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
+            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['tools', 'Timer']] as const).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
+                {label}
+                {tab === id && <m.span layoutId="chair-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
+              </button>
+            ))}
+          </div>
+          <div className="pt-6">
+            {tab === 'queue' && <Queue me={me} committee={committee} flash={flash} />}
+            {tab === 'res' && <Resolutions me={me} committee={committee} flash={flash} />}
+            {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} /></div>}
+          </div>
+        </div>
+        <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start">
+          <Timer committee={committee} />
+          <Speakers committee={committee} />
+        </aside>
+      </div>
+    </div>
+  );
+}

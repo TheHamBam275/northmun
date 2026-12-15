@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { syncStore } from './cloud';
+import { rpc, syncStore } from './cloud';
 
 /**
  * Weekly MUN: accounts, sessions and who sits where.
@@ -12,10 +12,7 @@ export const roleOf = (a: Account): WRole => a.role ?? 'chair';
 export interface WCommittee { code: string; title: string; topic?: string; countries: string[] }
 export interface Member { accountId: string; name: string; committee?: string; country?: string }
 export interface WSession { code: string; name: string; hostId: string; committees: WCommittee[]; members: Member[]; createdAt: number }
-export interface ChairCode { code: string; name: string; active: boolean }
-interface W { accounts: Account[]; sessions: WSession[]; chairCodes?: ChairCode[] }
-const DEMO_CHAIR: ChairCode = { code: '300001', name: 'Weekly Chair', active: true };
-export const chairCodes = (w: W) => w.chairCodes ?? [DEMO_CHAIR];
+interface W { accounts: Account[]; sessions: WSession[] }
 
 const KEY = 'northmun-weekly-v1';
 const USER = 'northmun-weekly-user';
@@ -66,23 +63,17 @@ export async function signIn(fullName: string, password: string, role: WRole): P
   return null;
 }
 
-/** Weekly chairs have no account: an access code issued by the Secretariat is their identity. */
+/** Weekly chairs have no account: an access code issued by the Secretariat is their identity. The code is checked on the server. */
 export async function signInChair(code: string): Promise<string | null> {
+  let c: { code: string; role: string; name: string } | null = null;
+  try { c = await rpc('portal_login', { p_code: code.trim() }); } catch (e) { return (e as Error).message === 'too many attempts' ? 'Too many wrong codes. Wait ten minutes and try again.' : 'Could not reach the server. Check your connection.'; }
+  if (!c || c.role !== 'weekly-chair') return 'That code is not recognised or has been revoked.';
   await sync.refresh();
-  const c = chairCodes(state).find((x) => x.code === code.trim() && x.active);
-  if (!c) return 'That code is not recognised or has been revoked.';
   const id = `chair-${c.code}`;
   if (!state.accounts.some((a) => a.id === id)) mutate((w) => (w.accounts.some((a) => a.id === id) ? w : { ...w, accounts: [...w.accounts, { id, name: c.name, salt: '', hash: '', role: 'chair' }] }));
   try { sessionStorage.setItem(USER, id); } catch { /* memory only */ }
   return null;
 }
-export function addChairCode(name: string): string {
-  let code = '';
-  do code = String(300000 + Math.floor(Math.random() * 100000)); while (chairCodes(state).some((c) => c.code === code));
-  mutate((w) => ({ ...w, chairCodes: [...chairCodes(w), { code, name: name.trim() || 'Weekly Chair', active: true }] }));
-  return code;
-}
-export const toggleChairCode = (code: string) => mutate((w) => ({ ...w, chairCodes: chairCodes(w).map((c) => (c.code === code ? { ...c, active: !c.active } : c)) }));
 
 /* ---------- sessions ---------- */
 export function createSession(hostId: string, name: string, committees: WCommittee[]): string {

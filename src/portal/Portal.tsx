@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import { AnimatePresence, m } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Lock, LogOut, Megaphone, ShieldCheck, X } from 'lucide-react';
 import { conference } from '../data/conference';
-import { CONF_KEY, login, useScope, useStore, type AccessCode, type Role } from '../services/portalStore';
+import { CONF_KEY, login, signOutAuth, useScope, useStore, type AccessCode, type Role } from '../services/portalStore';
 import Weekly from './Weekly';
 import { setScopeInfo } from './kit';
 import { EASE, Logo } from '../components/ui';
@@ -87,8 +87,9 @@ function Login({ role, onIn }: { role: Role; onIn: (c: AccessCode) => void }) {
   const [err, setErr] = useState('');
   const [n, setN] = useState(0);
   const tryCode = async (code: string) => {
-    const c = await login(code);
-    if (!c) { setErr('That code is not recognised or has been revoked.'); setN((x) => x + 1); return; }
+    let c: AccessCode | null = null;
+    try { c = await login(code); } catch (e) { setErr((e as Error).message === 'too many attempts' ? 'Too many wrong codes. Wait ten minutes and try again.' : 'Could not reach the server. Check your connection.'); setN((x) => x + 1); return; }
+    if (!c || (c.role as string) === 'weekly-chair') { setErr('That code is not recognised or has been revoked.'); setN((x) => x + 1); return; }
     onIn(c);
   };
   return (
@@ -126,19 +127,25 @@ function Banner({ seen, onDismiss }: { seen: string[]; onDismiss: (id: string) =
 function ConferencePortal({ route }: { route: string }) {
   useScope(CONF_KEY);
   setScopeInfo([], false);
-  const st = useStore();
-  const [code, setCode] = useState<string | null>(() => { try { return sessionStorage.getItem(SESSION); } catch { return null; } });
-  const me = st.codes.find((c) => c.code === code && c.active) ?? null;
+  // Signed in by the server: we keep the code only in this tab's session and re-check it with the server on reload.
+  const [me, setMe] = useState<AccessCode | null>(null);
+  const [checking, setChecking] = useState(() => { try { return !!sessionStorage.getItem(SESSION); } catch { return false; } });
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = sessionStorage.getItem(SESSION); } catch { /* none */ }
+    if (!saved) return;
+    login(saved).then((c) => { if (c) setMe(c); else try { sessionStorage.removeItem(SESSION); } catch { /* ignore */ } }).catch(() => undefined).finally(() => setChecking(false));
+  }, []);
   const [seen, setSeen] = useState<string[]>([]);
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
 
   const signIn = (c: AccessCode) => {
     try { sessionStorage.setItem(SESSION, c.code); } catch { /* memory only */ }
-    setCode(c.code);
+    setMe(c);
     if (`portal-${c.role}` !== route) location.hash = `portal-${c.role}`;
   };
-  const signOut = () => { try { sessionStorage.removeItem(SESSION); } catch { /* ignore */ } setCode(null); location.hash = 'portal'; };
+  const signOut = () => { try { sessionStorage.removeItem(SESSION); } catch { /* ignore */ } setMe(null); signOutAuth(); location.hash = 'portal'; };
 
   if (route.startsWith('projector-')) {
     const back = me ? `#portal-${me.role}` : '#portal';
@@ -146,6 +153,7 @@ function ConferencePortal({ route }: { route: string }) {
   }
   const role = route.slice(7) as Role;
   if (!['delegate', 'chair', 'secretariat'].includes(role)) return <Gate />;
+  if (checking) return <div className="min-h-screen bg-[#0a0b0d]" />;
   if (!me || me.role !== role) return <Login role={role} onIn={signIn} />;
 
   return (

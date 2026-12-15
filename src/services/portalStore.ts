@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { syncStore } from './cloud';
+import { rpc, setAuth, syncStore } from './cloud';
 import { applyChange, type Action, type Clause, type Revision } from './diff';
 
 /**
@@ -128,13 +128,11 @@ function seed(): State {
         text: 'creditors to publish the terms of all restructuring agreements;',
         classification: 'Friendly', submitter: 'South Africa', status: 'Pending Dais Review', at: T('2027-04-24T15:10:00+01:00') },
     ],
+    // Public roster only (who is a delegate where). The secret codes live in the locked access_codes table on the server.
     codes: [
-      { code: '100001', role: 'delegate', name: 'Delegate of the United Kingdom', committee: 'UNSC', delegation: 'United Kingdom', active: true },
-      { code: '100002', role: 'delegate', name: 'Delegate of France', committee: 'UNSC', delegation: 'France', active: true },
-      { code: '100003', role: 'delegate', name: 'Delegate of Brazil', committee: 'G20', delegation: 'Brazil', active: true },
-      { code: '200001', role: 'chair', name: 'Head Chair, UNSC', committee: 'UNSC', active: true },
-      { code: '200002', role: 'chair', name: 'Head Chair, G20', committee: 'G20', active: true },
-      { code: '900001', role: 'secretariat', name: 'Mustafa Burawi, Secretary-General', active: true },
+      { code: '', role: 'delegate', name: 'Delegate of the United Kingdom', committee: 'UNSC', delegation: 'United Kingdom', active: true },
+      { code: '', role: 'delegate', name: 'Delegate of France', committee: 'UNSC', delegation: 'France', active: true },
+      { code: '', role: 'delegate', name: 'Delegate of Brazil', committee: 'G20', delegation: 'Brazil', active: true },
     ],
     broadcasts: [{ id: uid(), at: T('2027-04-24T09:10:00+01:00'), title: 'Welcome to Day 02', body: 'Committee sessions begin at 09:30. Resolution submission closes at 16:00.' }],
     plan: {},
@@ -204,7 +202,14 @@ export function target(r: Resolution | undefined, a: Amendment) {
 
 /* ---------- actions (async so a network backend can drop in) ---------- */
 
-export const login = async (code: string) => state.codes.find((c) => c.code === code && c.active) ?? null;
+/** Checked on the server, which rate-limits wrong guesses. Returns null for a wrong code; throws if locked out or offline. */
+export async function login(code: string): Promise<AccessCode | null> {
+  const r = await rpc<AccessCode | null>('portal_login', { p_code: code });
+  if (r) setAuth(r.code);
+  return r;
+}
+export const signOutAuth = () => setAuth(null);
+export const restoreAuth = (code: string) => setAuth(code);
 export const resetDemo = () => commit(() => seed());
 
 export const setResolution = (id: string, patch: Partial<Resolution>, who: string, what: string) =>
@@ -265,16 +270,14 @@ export const broadcast = (title: string, body: string, who: string) =>
   commit((s) => ({ ...s, broadcasts: [{ id: uid(), at: Date.now(), title, body }, ...s.broadcasts] }), who, `Broadcast: ${title}`);
 export const removeBroadcast = (id: string) => commit((s) => ({ ...s, broadcasts: s.broadcasts.filter((b) => b.id !== id) }));
 
-export async function generateCode(c: Omit<AccessCode, 'code' | 'active'>, who: string) {
-  const taken = new Set(state.codes.map((x) => x.code));
-  const base = { delegate: 100000, chair: 200000, secretariat: 900000 }[c.role];
-  let code = '';
-  do code = String(base + Math.floor(Math.random() * 99999) + 1); while (taken.has(code));
-  await commit((s) => ({ ...s, codes: [...s.codes, { ...c, code, active: true }] }), who, `Issued code for ${c.name}`);
+export type ServerCode = Omit<AccessCode, 'role'> & { role: Role | 'weekly-chair' };
+export const listCodes = (secret: string) => rpc<ServerCode[]>('codes_list', { p_code: secret });
+export async function generateCode(secret: string, c: Omit<AccessCode, 'code' | 'active'>, who: string) {
+  const code = await rpc<string>('codes_add', { p_code: secret, p_role: c.role, p_name: c.name, p_committee: c.committee ?? null, p_delegation: c.delegation ?? null });
+  if (c.role === 'delegate') await commit((s) => ({ ...s, codes: [...s.codes, { ...c, code: '', active: true }] }), who, `Issued code for ${c.name}`);
   return code;
 }
-export const toggleCode = (code: string, who: string) =>
-  commit((s) => ({ ...s, codes: s.codes.map((c) => (c.code === code ? { ...c, active: !c.active } : c)) }), who, `Toggled access code ${code}`);
+export const toggleCode = (secret: string, code: string) => rpc<boolean>('codes_toggle', { p_code: secret, p_target: code });
 
 /** A chair rewrites what their committee is doing in one programme slot. Empty text restores the default. */
 export const setPlanEntry = (key: string, text: string, who: string) =>

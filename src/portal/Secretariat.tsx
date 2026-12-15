@@ -1,12 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MonitorPlay, RotateCcw, Trash2 } from 'lucide-react';
 import { committees } from '../data/conference';
 import {
-  broadcast, generateCode, removeBroadcast, resetDemo, setAmendment, setResolution, toggleCode, useStore, when,
+  broadcast, generateCode, listCodes, removeBroadcast, resetDemo, setAmendment, setResolution, toggleCode, useStore, when, type ServerCode,
   type AccessCode, type AmStatus, type ResStatus, type Resolution, type Role,
 } from '../services/portalStore';
-import { addChairCode, chairCodes, toggleChairCode, useWeekly } from '../services/weeklyStore';
 import { EASE } from '../components/ui';
 import { Programme } from './Programme';
 import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, Tag, btnLine, btnSolid, inputCls } from './kit';
@@ -180,8 +179,18 @@ function Broadcasts({ me }: { me: AccessCode }) {
   );
 }
 
+/** The secret codes come from the server (Secretariat only) and are never part of the shared state. */
+function useServerCodes(secret: string) {
+  const [rows, setRows] = useState<ServerCode[]>([]);
+  const [err, setErr] = useState('');
+  const load = () => listCodes(secret).then((r) => { setRows(r); setErr(''); }).catch(() => setErr('Could not load the codes from the server.'));
+  useEffect(() => { load(); }, [secret]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { rows, err, load };
+}
+
 function Codes({ me }: { me: AccessCode }) {
-  const { codes } = useStore();
+  const { rows, err, load } = useServerCodes(me.code);
+  const codes = rows.filter((c) => c.role !== 'weekly-chair') as unknown as AccessCode[];
   const [role, setRole] = useState<'All' | Role>('All');
   const [com, setCom] = useState('All');
   const [f, setF] = useState({ role: 'delegate' as Role, name: '', committee: committees[0].code, delegation: '' });
@@ -191,13 +200,14 @@ function Codes({ me }: { me: AccessCode }) {
     e.preventDefault();
     const name = f.name.trim() || (f.role === 'delegate' ? `Delegate of ${f.delegation.trim()}` : f.role === 'chair' ? `Chair, ${f.committee}` : '');
     if (!name || (f.role === 'delegate' && !f.delegation.trim())) return;
-    const code = await generateCode({ role: f.role, name, committee: f.role === 'secretariat' ? undefined : f.committee, delegation: f.role === 'delegate' ? f.delegation.trim() : undefined }, me.name);
-    setMade(`${code} issued to ${name}`);
+    const code = await generateCode(me.code, { role: f.role, name, committee: f.role === 'secretariat' ? undefined : f.committee, delegation: f.role === 'delegate' ? f.delegation.trim() : undefined }, me.name);
+    setMade(`${code} issued to ${name}`); load();
     setF({ ...f, name: '', delegation: '' });
   };
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
       <div>
+        {err && <p role="alert" className="mb-3 text-sm text-[#b42318]">{err}</p>}
         <div className="flex flex-wrap gap-3">
           <Field label="Role"><select className={inputCls} value={role} onChange={(e) => setRole(e.target.value as Role)}><option>All</option><option value="delegate">Delegate</option><option value="chair">Chair</option><option value="secretariat">Secretariat</option></select></Field>
           <Field label="Committee"><select className={inputCls} value={com} onChange={(e) => setCom(e.target.value)}><option>All</option>{committees.map((c) => <option key={c.code}>{c.code}</option>)}</select></Field>
@@ -210,7 +220,7 @@ function Codes({ me }: { me: AccessCode }) {
                 <p className="text-sm">{c.name}</p>
                 <p className="meta text-ink-2">{c.role} · {c.committee ?? 'All'}</p>
               </div>
-              <button onClick={() => toggleCode(c.code, me.name)} disabled={c.code === me.code} className={btnLine}>{c.active ? 'Revoke' : 'Restore'}</button>
+              <button onClick={() => toggleCode(me.code, c.code).then(load)} disabled={c.code === me.code} className={btnLine}>{c.active ? 'Revoke' : 'Restore'}</button>
             </li>
           ))}
         </ul>
@@ -223,7 +233,7 @@ function Codes({ me }: { me: AccessCode }) {
                   <td className={`px-4 py-3 font-mono tracking-[0.2em] ${c.active ? '' : 'line-through'}`}>{c.code}</td>
                   <td className="px-4 py-3 capitalize">{c.role}</td><td className="px-4 py-3">{c.name}</td><td className="px-4 py-3 font-mono">{c.committee ?? 'All'}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => toggleCode(c.code, me.name)} disabled={c.code === me.code} className="meta text-accent hover:underline disabled:opacity-40">{c.active ? 'Revoke' : 'Restore'}</button>
+                    <button onClick={() => toggleCode(me.code, c.code).then(load)} disabled={c.code === me.code} className="meta text-accent hover:underline disabled:opacity-40">{c.active ? 'Revoke' : 'Restore'}</button>
                   </td>
                 </tr>
               ))}
@@ -244,8 +254,9 @@ function Codes({ me }: { me: AccessCode }) {
   );
 }
 
-function WeeklyChairCodes() {
-  const codes = chairCodes(useWeekly());
+function WeeklyChairCodes({ me }: { me: AccessCode }) {
+  const { rows, load } = useServerCodes(me.code);
+  const codes = rows.filter((c) => c.role === 'weekly-chair');
   const [name, setName] = useState('');
   return (
     <div className="mt-10 border border-hairline bg-surface-elevated p-5">
@@ -255,11 +266,11 @@ function WeeklyChairCodes() {
         {codes.map((c) => (
           <li key={c.code} className={`flex items-center justify-between gap-3 border border-hairline p-3 ${c.active ? '' : 'text-ink-2'}`}>
             <span><span className={`font-mono tracking-[0.2em] ${c.active ? '' : 'line-through'}`}>{c.code}</span> <span className="ml-2 text-sm">{c.name}</span></span>
-            <button onClick={() => toggleChairCode(c.code)} className="meta text-accent hover:underline">{c.active ? 'Revoke' : 'Restore'}</button>
+            <button onClick={() => toggleCode(me.code, c.code).then(load)} className="meta text-accent hover:underline">{c.active ? 'Revoke' : 'Restore'}</button>
           </li>
         ))}
       </ul>
-      <form onSubmit={(e) => { e.preventDefault(); addChairCode(name); setName(''); }} className="mt-4 flex gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); generateCode(me.code, { role: 'weekly-chair' as Role, name: name.trim() || 'Weekly Chair' }, me.name).then(load); setName(''); }} className="mt-4 flex gap-2">
         <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Chair's name (optional)" aria-label="Chair's name" />
         <button className={btnSolid}>Generate</button>
       </form>
@@ -302,7 +313,7 @@ export function SecretariatPortal({ me }: { me: AccessCode }) {
         {tab === 'Programme' && <Programme />}
         {tab === 'Documents' && <Documents me={me} />}
         {tab === 'Broadcasts' && <Broadcasts me={me} />}
-        {tab === 'Access codes' && <><Codes me={me} /><WeeklyChairCodes /></>}
+        {tab === 'Access codes' && <><Codes me={me} /><WeeklyChairCodes me={me} /></>}
         {tab === 'Activity' && <Log />}
       </div>
     </div>

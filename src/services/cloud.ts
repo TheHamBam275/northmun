@@ -1,10 +1,22 @@
 /**
  * Tiny Supabase sync: one JSON document per key in the `kv` table, optimistic versioning, 1.2 s polling.
- * shortcut: polling instead of Realtime sockets and an open anon-key table; harden with auth + RLS per room before anything sensitive goes in.
+ * Reads are public. Writes go through the kv_put function, which checks the caller's access code (conference) on the server.
+ * shortcut: polling instead of Realtime; weekly rows are open to writes (accounts are name + password) and any valid code can write any conference field. Move to per-role RPCs or Supabase Auth if that matters.
  */
 const URL = 'https://plcigtxspjkssrsxspbb.supabase.co/rest/v1/kv';
 const KEY = 'sb_publishable_oRxKV_L49hLSow0Ur33ZLQ_mFtX6L35';
 const H = { apikey: KEY, 'Content-Type': 'application/json' };
+const RPC = 'https://plcigtxspjkssrsxspbb.supabase.co/rest/v1/rpc/';
+let auth = '';
+/** The signed-in access code, sent with every conference write. Never stored in the shared state. */
+export const setAuth = (code: string | null) => { auth = code ?? ''; };
+export const getAuth = () => auth;
+/** Calls a server function. Throws on failure so callers can tell "wrong code" from "offline". */
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const r = await fetch(RPC + fn, { method: 'POST', headers: H, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(r.status === 429 || r.status === 400 && (await r.clone().text()).includes('too many') ? 'too many attempts' : `rpc ${r.status}`);
+  return (await r.json()) as T;
+}
 export interface Row<T> { value: T; version: number }
 
 export async function pull<T>(key: string, after = 0): Promise<Row<T> | null> {
@@ -18,15 +30,7 @@ export async function pull<T>(key: string, after = 0): Promise<Row<T> | null> {
 
 /** base = version we built on (0 = create). Returns the new version, or null if someone else wrote first / offline. */
 export async function push<T>(key: string, value: T, base: number): Promise<number | null> {
-  try {
-    const body = JSON.stringify({ key, value, version: base + 1, updated_at: new Date().toISOString() });
-    const r = base === 0
-      ? await fetch(URL, { method: 'POST', headers: { ...H, Prefer: 'return=representation' }, body })
-      : await fetch(`${URL}?key=eq.${encodeURIComponent(key)}&version=eq.${base}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=representation' }, body: JSON.stringify({ value, version: base + 1, updated_at: new Date().toISOString() }) });
-    if (!r.ok) return null;
-    const rows = (await r.json()) as unknown[];
-    return rows.length ? base + 1 : null;
-  } catch { return null; }
+  try { return (await rpc<number | null>('kv_put', { p_code: auth, p_key: key, p_value: value, p_base: base })) ?? null; } catch { return null; }
 }
 
 /**

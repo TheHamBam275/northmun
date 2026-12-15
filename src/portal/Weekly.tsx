@@ -5,7 +5,7 @@ import { EASE, Logo } from '../components/ui';
 import type { Committee } from '../data/conference';
 import { CONF_KEY, emptyState, useScope, type AccessCode } from '../services/portalStore';
 import {
-  G20, UNSC, assign, codeOf, createSession, currentId, joinSession, register, removeMember, roleOf, setCommittees, signIn, signOut, useWeekly,
+  G20, UNSC, assign, codeOf, createSession, currentId, joinSession, register, removeMember, roleOf, setCommittees, signIn, signInChair, signOut, useWeekly,
   type Account, type WCommittee, type WRole, type WSession,
 } from '../services/weeklyStore';
 import { ChairPortal } from './Chair';
@@ -43,6 +43,26 @@ function Shell({ acct, onOut, children, toast }: { acct?: Account; onOut?: () =>
 }
 
 /* ---------- account ---------- */
+function ChairAuth({ onIn }: { onIn: () => void }) {
+  const [err, setErr] = useState('');
+  const go = async (v: string) => { const r = await signInChair(v); if (r) setErr(r); else onIn(); };
+  return (
+    <div data-surface="inverse" className="grid min-h-screen place-items-center bg-surface px-5 py-10 text-ink">
+      <div className="w-full max-w-md">
+        <a href="#weekly" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> Weekly MUN</a>
+        <div className="mt-6 border border-hairline bg-surface-elevated px-5 py-8 text-center sm:p-10">
+          <Logo variant="white" width={64} className="mx-auto" />
+          <h1 className="mt-5 text-4xl">Chair portal</h1>
+          <p className="mt-1 text-ink-2">Weekly MUN. Enter your six-digit chair code.</p>
+          <input autoFocus inputMode="numeric" maxLength={6} aria-label="Six-digit chair code" className={`${inputCls} mt-8 text-center font-mono text-2xl tracking-[0.5em]`}
+            onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; setErr(''); if (v.length === 6) void go(v); }} />
+          <p role="alert" className="mt-3 min-h-[1.5em] text-sm text-[var(--diff-strike-ink)]">{err}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Auth({ role, onIn }: { role: WRole; onIn: () => void }) {
   const [mode, setMode] = useState<'in' | 'new'>('in');
   const [name, setName] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
@@ -292,7 +312,7 @@ function Room({ s, acct, back, flash }: { s: WSession; acct: Account; back: () =
 
 function WeeklyStart() {
   const cards: [string, string, string, React.ReactNode][] = [
-    ['#weekly-chair', 'Chair portal', 'Create a session, pick the committees and countries, and run the room.', <Gavel key="g" size={22} strokeWidth={1.5} />],
+    ['#weekly-chair', 'Chair portal', 'Sign in with your chair code, pick the committees and countries, and run the room.', <Gavel key="g" size={22} strokeWidth={1.5} />],
     ['#weekly-delegate', 'Delegate portal', 'Create an account, join a session with the code from your Chair and vote.', <Users key="u" size={22} strokeWidth={1.5} />],
   ];
   return (
@@ -325,7 +345,8 @@ export default function Weekly({ route }: { route: string }) {
   const open = (c: string | null) => { setRoom(c); setR(c); };
 
   if (!acct) {
-    if (route === 'weekly-chair' || route === 'weekly-delegate') return <Auth role={route === 'weekly-chair' ? 'chair' : 'delegate'} onIn={() => setUid(currentId())} />;
+    if (route === 'weekly-chair') return <ChairAuth onIn={() => setUid(currentId())} />;
+    if (route === 'weekly-delegate') return <Auth role="delegate" onIn={() => setUid(currentId())} />;
     return <WeeklyStart />;
   }
   if (route.startsWith('weekly-projector-') && s) {

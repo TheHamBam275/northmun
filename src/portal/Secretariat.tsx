@@ -6,6 +6,7 @@ import {
   broadcast, generateCode, removeBroadcast, resetDemo, setAmendment, setResolution, toggleCode, useStore, when,
   type AccessCode, type AmStatus, type ResStatus, type Resolution, type Role,
 } from '../services/portalStore';
+import { addChairCode, chairCodes, toggleChairCode, useWeekly } from '../services/weeklyStore';
 import { EASE } from '../components/ui';
 import { Programme } from './Programme';
 import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, Tag, btnLine, btnSolid, inputCls } from './kit';
@@ -243,6 +244,29 @@ function Codes({ me }: { me: AccessCode }) {
   );
 }
 
+function WeeklyChairCodes() {
+  const codes = chairCodes(useWeekly());
+  const [name, setName] = useState('');
+  return (
+    <div className="mt-10 border border-hairline bg-surface-elevated p-5">
+      <p className="meta text-ink-2">Weekly MUN chair codes</p>
+      <p className="mt-1 text-sm text-ink-2">Weekly chairs sign in with one of these codes. They cannot create accounts.</p>
+      <ul className="mt-4 space-y-2">
+        {codes.map((c) => (
+          <li key={c.code} className={`flex items-center justify-between gap-3 border border-hairline p-3 ${c.active ? '' : 'text-ink-2'}`}>
+            <span><span className={`font-mono tracking-[0.2em] ${c.active ? '' : 'line-through'}`}>{c.code}</span> <span className="ml-2 text-sm">{c.name}</span></span>
+            <button onClick={() => toggleChairCode(c.code)} className="meta text-accent hover:underline">{c.active ? 'Revoke' : 'Restore'}</button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(e) => { e.preventDefault(); addChairCode(name); setName(''); }} className="mt-4 flex gap-2">
+        <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Chair's name (optional)" aria-label="Chair's name" />
+        <button className={btnSolid}>Generate</button>
+      </form>
+    </div>
+  );
+}
+
 function Log() {
   const { log } = useStore();
   return (
@@ -278,7 +302,7 @@ export function SecretariatPortal({ me }: { me: AccessCode }) {
         {tab === 'Programme' && <Programme />}
         {tab === 'Documents' && <Documents me={me} />}
         {tab === 'Broadcasts' && <Broadcasts me={me} />}
-        {tab === 'Access codes' && <Codes me={me} />}
+        {tab === 'Access codes' && <><Codes me={me} /><WeeklyChairCodes /></>}
         {tab === 'Activity' && <Log />}
       </div>
     </div>

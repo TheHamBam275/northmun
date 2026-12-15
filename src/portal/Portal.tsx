@@ -184,7 +184,7 @@ function ConferencePortal({ route }: { route: string }) {
 
 function Start() {
   const cards: [string, string, string, string][] = [
-    ['#weekly', 'Weekly MUN', 'For regular sessions. Create an account, host a session with your own committees and countries, or join one with a code.', 'Open'],
+    ['#weekly', 'Weekly MUN', 'For regular sessions. Chairs sign in with a chair code and host a session with their own committees and countries. Delegates join with a session code.', 'Open'],
     ['#portal-conference', 'Conference MUN', `The live system for ${conference.name}. Delegates, Chairs and the Secretariat sign in with their six-digit access codes.`, 'Open'],
   ];
   return (

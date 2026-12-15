@@ -16,7 +16,7 @@ import { Footer, StudioCredit } from './components/Footer';
 import { Manifesto } from './components/Manifesto';
 import { OutlineBand } from './components/Flourish';
 import { Marquee } from './components/Marquee';
-import { PortalWarp, ToonWarp, WARP_MS, WARP_SWAP } from './components/PortalWarp';
+import { PortalWarp, ToonWarp, TOON_MS, TOON_SWAP, WARP_MS, WARP_SWAP } from './components/PortalWarp';
 
 const isPortal = (h: string) => h === 'portal' || h === 'weekly' || h.startsWith('weekly-') || h.startsWith('portal-') || h.startsWith('projector-');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,8 +42,8 @@ export default function App() {
         // The portal covers the screen, the page changes underneath it, then it opens.
         toon.current = kind(next) === 'weekly' || kind(prev) === 'weekly'; // Weekly MUN gets the cartoon portal, the conference gets the caution tape
         setWarp((n) => n + 1);
-        swap.current = window.setTimeout(() => flushSync(() => setHash(next)), WARP_SWAP);
-        done.current = window.setTimeout(() => setWarp(0), WARP_MS + 50);
+        swap.current = window.setTimeout(() => flushSync(() => setHash(next)), toon.current ? TOON_SWAP : WARP_SWAP);
+        done.current = window.setTimeout(() => setWarp(0), (toon.current ? TOON_MS : WARP_MS) + 50);
       } else { setWarp(0); setHash(next); }
     };
     window.addEventListener('hashchange', on);

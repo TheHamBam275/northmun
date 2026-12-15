@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Programme } from './Programme';
 import { AnimatePresence, m } from 'framer-motion';
 import { ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import {
@@ -272,7 +273,7 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
   const st = useStore();
   const session = st.sessions[committee] ?? 'In Session';
   const pending = st.amendments.filter((a) => a.committee === committee && a.status === 'Pending Dais Review').length;
-  const [tab, setTab] = useState<'queue' | 'res' | 'tools'>('queue');
+  const [tab, setTab] = useState<'queue' | 'res' | 'prog' | 'tools'>('queue');
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 border border-hairline bg-surface-elevated p-3">
@@ -292,7 +293,7 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
-            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['tools', 'Timer']] as const).map(([id, label]) => (
+            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['prog', 'Programme'], ['tools', 'Timer']] as const).map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
                 {label}
                 {tab === id && <m.span layoutId="chair-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
@@ -302,6 +303,7 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
           <div className="pt-6">
             {tab === 'queue' && <Queue me={me} committee={committee} flash={flash} />}
             {tab === 'res' && <Resolutions me={me} committee={committee} flash={flash} />}
+            {tab === 'prog' && <Programme focus={committee} />}
             {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} /></div>}
           </div>
         </div>

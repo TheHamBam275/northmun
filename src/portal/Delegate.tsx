@@ -2,6 +2,10 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MonitorPlay, Plus } from 'lucide-react';
 import { submitAmendment, useStore, type AccessCode, type Action, type Amendment, type Resolution } from '../services/portalStore';
+import { Programme } from './Programme';
+import { committeeOf } from './kit';
+import { m } from 'framer-motion';
+import { EASE } from '../components/ui';
 import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, inputCls } from './kit';
 
 export const published = (r: Resolution) => r.approved && r.status !== 'Draft';
@@ -123,7 +127,7 @@ const GROUPS: [string, (a: Amendment) => boolean][] = [
   ['Failed or tabled', (a) => a.status === 'Failed' || a.status === 'Tabled'],
 ];
 
-export function DelegatePortal({ me, flash }: { me: AccessCode; flash: (m: string) => void }) {
+function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => void }) {
   const st = useStore();
   const resolutions = useMemo(
     () => st.resolutions.filter((r) => r.committee === me.committee && published(r))
@@ -210,6 +214,55 @@ export function DelegatePortal({ me, flash }: { me: AccessCode; flash: (m: strin
         )}
         {hist && <HistoryDrawer r={r} onClose={() => setHist(false)} />}
       </AnimatePresence>
+    </div>
+  );
+}
+
+function About({ me }: { me: AccessCode }) {
+  const st = useStore();
+  const c = committeeOf(me.committee);
+  if (!c) return null;
+  const rs = st.resolutions.filter((r) => r.committee === c.code && published(r));
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div>
+        <p className="meta text-ink-2">{c.code} · {c.tier}</p>
+        <h2 className="mt-1 text-3xl sm:text-4xl">{c.title}</h2>
+        <p className="mt-4 max-w-2xl text-ink-2">{c.brief}</p>
+        <h3 className="meta mt-8 text-ink-2">Agenda</h3>
+        <ol className="mt-3 divide-y divide-[var(--border-hairline)] border-y border-hairline">
+          {c.agenda.map((a, i) => <li key={a} className="flex gap-4 py-3"><span className="font-mono text-accent">{String(i + 1).padStart(2, '0')}</span>{a}</li>)}
+        </ol>
+      </div>
+      <aside className="space-y-4 self-start">
+        <div className="border border-hairline bg-surface-elevated p-5">
+          <p className="meta text-ink-2">On the floor now</p>
+          <p className="mt-2 font-serif text-2xl">{st.sessions[c.code] ?? 'In Session'}</p>
+          <p className="meta mt-3 text-ink-2">{rs.length} published resolution{rs.length === 1 ? '' : 's'}</p>
+        </div>
+        <div className="border border-hairline bg-surface-elevated p-5">
+          <p className="meta text-ink-2">Your delegation</p>
+          <p className="mt-2 font-serif text-2xl">{me.delegation}</p>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+export function DelegatePortal({ me, flash }: { me: AccessCode; flash: (m: string) => void }) {
+  const [tab, setTab] = useState<'floor' | 'prog' | 'about'>('floor');
+  return (
+    <div>
+      <div role="tablist" className="mb-6 flex gap-1 overflow-x-auto border-b border-hairline">
+        {([['floor', 'The floor'], ['prog', 'Programme'], ['about', 'My committee']] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
+            {label}{tab === id && <m.span layoutId="del-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
+          </button>
+        ))}
+      </div>
+      {tab === 'floor' && <DelegateFloor me={me} flash={flash} />}
+      {tab === 'prog' && <Programme focus={me.committee} />}
+      {tab === 'about' && <About me={me} />}
     </div>
   );
 }

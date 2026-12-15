@@ -7,6 +7,7 @@ import {
   type AccessCode, type AmStatus, type ResStatus, type Resolution, type Role,
 } from '../services/portalStore';
 import { EASE } from '../components/ui';
+import { Programme } from './Programme';
 import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, Tag, btnLine, btnSolid, inputCls } from './kit';
 
 const RES: ResStatus[] = ['Draft', 'Submitted', 'On the Floor', 'Passed', 'Failed'];
@@ -78,7 +79,8 @@ function Documents({ me }: { me: AccessCode }) {
   const [view, setView] = useState<Resolution | null>(null);
   const [hist, setHist] = useState<Resolution | null>(null);
   const inC = <T extends { committee: string }>(x: T) => com === 'All' || x.committee === com;
-  const rs = st.resolutions.filter(inC).filter((r) => !only || (r.status === 'Submitted' && !r.approved));
+  const order = (c: string) => committees.findIndex((x) => x.code === c);
+  const rs = st.resolutions.filter(inC).slice().sort((a, b) => order(a.committee) - order(b.committee)).filter((r) => !only || (r.status === 'Submitted' && !r.approved));
   const ams = st.amendments.filter(inC);
   return (
     <div>
@@ -103,7 +105,7 @@ function Documents({ me }: { me: AccessCode }) {
           {rs.map((r) => (
             <li key={r.id} className="grid gap-3 border border-hairline bg-surface-elevated p-4 md:grid-cols-[1fr_auto] md:items-center">
               <div>
-                <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-accent">{r.code}</span><Pill s={r.status} />
+                <div className="flex flex-wrap items-center gap-2"><Tag strong>{r.committee}</Tag><span className="font-mono text-sm text-accent">{r.code}</span><Pill s={r.status} />
                   {r.approved ? <Tag>Approved for floor</Tag> : r.status !== 'Draft' && <Tag strong>Needs approval</Tag>}</div>
                 <p className="mt-2 font-serif text-xl">{r.title}</p>
                 <p className="meta mt-1 text-ink-2">{r.submitters.join(', ')} · v1.{r.version} · {when(r.at)}</p>
@@ -261,7 +263,7 @@ function Log() {
 
 export function SecretariatPortal({ me }: { me: AccessCode }) {
   const [tab, setTab] = useState('Overview');
-  const tabs = ['Overview', 'Documents', 'Broadcasts', 'Access codes', 'Activity'];
+  const tabs = ['Overview', 'Programme', 'Documents', 'Broadcasts', 'Access codes', 'Activity'];
   return (
     <div>
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
@@ -273,6 +275,7 @@ export function SecretariatPortal({ me }: { me: AccessCode }) {
       </div>
       <div className="pt-6">
         {tab === 'Overview' && <Matrix />}
+        {tab === 'Programme' && <Programme />}
         {tab === 'Documents' && <Documents me={me} />}
         {tab === 'Broadcasts' && <Broadcasts me={me} />}
         {tab === 'Access codes' && <Codes me={me} />}

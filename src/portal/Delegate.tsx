@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MonitorPlay, Plus } from 'lucide-react';
-import { submitAmendment, useStore, type AccessCode, type Action, type Amendment, type Resolution } from '../services/portalStore';
+import { saveResolution, submitAmendment, useStore, type AccessCode, type Action, type Amendment, type Resolution } from '../services/portalStore';
 import { Programme } from './Programme';
+import { Builder } from './Chair';
 import { committeeOf, isWeekly, projectorHref } from './kit';
 import { VoteSheet } from './Vote';
 import { m } from 'framer-motion';
@@ -141,8 +142,31 @@ function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => vo
   const mine = st.amendments.filter((a) => a.committee === me.committee && a.submitter === me.delegation);
   const amendable = resolutions.filter(open);
   const canAmend = !!r && open(r);
+  const [writing, setWriting] = useState(false);
+  const waiting = st.resolutions.filter((x) => x.committee === me.committee && !x.approved && x.submitters.includes(me.delegation ?? ''));
+  const newRes = isWeekly() && (
+    <>
+      <button onClick={() => setWriting(true)} className={btnSolid}><Plus size={14} aria-hidden /> Submit resolution</button>
+      <AnimatePresence>
+        {writing && (
+          <Drawer wide title="Submit a resolution" onClose={() => setWriting(false)}>
+            <Builder committee={me.committee!} defaultSub={me.delegation} onDone={(nr) => { saveResolution(nr, me.name); setWriting(false); flash(`${nr.code} sent to the Chair. It appears for everyone once the Chair publishes it.`); }} />
+          </Drawer>
+        )}
+      </AnimatePresence>
+    </>
+  );
+  const sent = waiting.length > 0 && (
+    <p className="meta text-ink-2">Awaiting the Chair: {waiting.map((x) => x.code).join(', ')}</p>
+  );
 
-  if (!r) return <p className="py-20 text-center text-ink-2">No resolutions have been published in {me.committee} yet. They will appear here as soon as the Dais releases them.</p>;
+  if (!r) return (
+    <div>
+      <FloorStrip committee={me.committee!} />
+      <div className="flex flex-wrap items-center gap-3">{newRes}{sent}</div>
+      <p className="py-20 text-center text-ink-2">No resolutions have been published in {me.committee} yet. They will appear here as soon as the Chair releases them.</p>
+    </div>
+  );
 
   return (
     <div>
@@ -157,11 +181,13 @@ function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => vo
           ))}
         </div>
         <a href={projectorHref(me.committee ?? '')} className={btnLine}><MonitorPlay size={14} aria-hidden /> Projector</a>
+        {newRes}
         {amendable.length > 0 && (
           <button onClick={() => setForm({ resId: canAmend ? r.id : amendable[0].id })} className={btnSolid}><Plus size={14} aria-hidden /> Submit amendment</button>
         )}
       </div>
 
+      {sent && <div className="mt-3">{sent}</div>}
       <div role="tablist" aria-label="View" className="mt-5 grid grid-cols-2 border border-hairline lg:hidden">
         {([['doc', 'Resolution'], ['ams', `Amendments (${ams.filter((a) => a.status !== 'Pending Dais Review' && a.status !== 'Returned').length})`]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={`meta py-3 ${pane === id ? 'bg-cta text-cta-ink' : 'bg-surface-elevated text-ink-2'}`}>

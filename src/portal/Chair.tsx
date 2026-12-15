@@ -141,11 +141,11 @@ function Queue({ me, committee, flash }: { me: AccessCode; committee: string; fl
   );
 }
 
-function Builder({ committee, base, onDone }: { committee: string; base?: Resolution; onDone: (r: Resolution) => void }) {
+export function Builder({ committee, base, defaultSub, onDone }: { committee: string; base?: Resolution; defaultSub?: string; onDone: (r: Resolution) => void }) {
   const c = committeeOf(committee)!;
   const [title, setTitle] = useState(base?.title ?? '');
   const [topic, setTopic] = useState(base?.topic ?? 1);
-  const [sub, setSub] = useState(base?.submitters.join(', ') ?? '');
+  const [sub, setSub] = useState(base?.submitters.join(', ') ?? defaultSub ?? '');
   const [co, setCo] = useState(base?.cosubmitters.join(', ') ?? '');
   const [pre, setPre] = useState<Preamble[]>(base?.preamble ?? [{ verb: 'Recognising', text: '' }]);
   const [ops, setOps] = useState<Clause[]>(base?.operative ?? [{ id: uid(), verb: 'Calls upon', text: '' }]);

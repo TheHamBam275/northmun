@@ -32,26 +32,3 @@ export function PortalWarp() {
     </div>
   );
 }
-
-const SPIRAL = [...Array(9)].map((_, k) => {
-  let d = '';
-  for (let t = 0.2; t <= 6.4; t += 0.12) { const r = t * 14, a = t * 1.1 + (k * Math.PI * 2) / 9; d += `${d ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`; }
-  return d;
-});
-export const TOON_MS = 1000;
-export const TOON_SWAP = 400;
-/** The Weekly MUN portal: a short green swirling portal, like a rift opening in the middle of the screen and swallowing it. */
-export function ToonWarp() {
-  const T = TOON_MS / 1000;
-  return (
-    <div role="presentation" aria-hidden className="fixed inset-0 z-[300] overflow-hidden">
-      <m.div className="absolute inset-0" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: ['circle(0% at 50% 50%)', 'circle(150% at 50% 50%)', 'circle(150% at 50% 50%)', 'circle(0% at 50% 50%)'] }} transition={{ duration: T, times: [0, 0.4, 0.6, 1], ease: EASE }}>
-        <div className="absolute inset-0 bg-[#0e7a2f]" />
-        <m.svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" animate={{ rotate: 540, scale: [1, 1.15, 1] }} transition={{ duration: T, ease: 'easeIn' }}>
-          {SPIRAL.map((d, i) => <path key={i} d={d} fill="none" stroke={i % 3 === 0 ? '#b8ff9a' : i % 3 === 1 ? '#39ff6a' : '#06461a'} strokeWidth={i % 3 === 2 ? 7 : 3.5} strokeLinecap="round" />)}
-        </m.svg>
-        <div className="absolute left-1/2 top-1/2 h-[14vmin] w-[14vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eaffd9]" style={{ boxShadow: '0 0 6vmin 3vmin #39ff6a, 0 0 18vmin 8vmin #1f9d3f' }} />
-      </m.div>
-    </div>
-  );
-}

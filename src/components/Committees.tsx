@@ -95,7 +95,7 @@ export function Committees() {
   // render so the folded state is in the initial styles, before the motion features load.
   const [hinges] = useState<('x' | 'y' | null)[]>(() => {
     const w = window.innerWidth;
-    return w >= 1024 ? [null, 'y', 'y', 'x', 'y'] : w >= 640 ? [null, 'y', 'x', 'y', 'x'] : [null, 'x', 'x', 'x', 'x'];
+    return w >= 640 ? [null, 'y', 'x', 'y', 'x'] : [null, 'x', 'x', 'x', 'x'];
   });
   const [go, setGo] = useState(false);
   const [settled, setSettled] = useState(false);

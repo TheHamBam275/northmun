@@ -52,6 +52,7 @@ export function syncStore<T>(key: string, opts: { get: () => T; set: (v: T) => v
   };
   const tick = async () => {
     if (stop || document.hidden || busy) return;
+    if (opts.pending().length) return flush(); // retry edits that failed while offline
     const row = await pull<T>(key, ver);
     if (row && !opts.pending().length) { ver = row.version; opts.set(row.value); }
   };

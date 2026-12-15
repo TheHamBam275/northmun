@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { Check, Hand, Plus, X } from 'lucide-react';
-import { COUNTRIES, suggest } from '../data/countries';
+import { COUNTRIES, flagCode, suggest } from '../data/countries';
 import { MOTIONS } from '../data/motions';
 import {
   answerMotion, answerSpeak, closeRoll, isOnline, markRoll, motionText, openBallot, openRoll, ping, raiseMotion, requestToSpeak, setSpeakers, setTimer, useStore,
@@ -10,6 +10,13 @@ import {
 import { EASE } from '../components/ui';
 import { Pill, btnLine, btnSolid, committeeOf, inputCls } from './kit';
 import { rosterOf } from './Vote';
+
+/** A small flag image after a country name (flag emoji do not draw on Windows, so these are images). Hidden if the country has none. */
+export function Flag({ name, className = '' }: { name: string; className?: string }) {
+  const c = flagCode(name);
+  if (!c) return null;
+  return <img src={`https://flagcdn.com/w40/${c}.png`} srcSet={`https://flagcdn.com/w80/${c}.png 2x`} width={24} height={18} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} className={`inline-block h-[18px] w-6 border border-black/20 object-cover ${className}`} />;
+}
 
 /** Countries the committee can draw on: its own list (weekly) or every UN member (conference). */
 export const poolOf = (committee: string) => committeeOf(committee)?.countries ?? COUNTRIES;
@@ -85,7 +92,7 @@ export function Speakers({ committee, who }: { committee: string; who: string })
           <ul className="mt-2 space-y-1">
             {req.map((c) => (
               <li key={c} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2"><Hand size={14} aria-hidden className="text-accent" />{c}</span>
+                <span className="flex items-center gap-2"><Hand size={14} aria-hidden className="text-accent" />{c}<Flag name={c} /></span>
                 <span className="flex gap-1">
                   <button onClick={() => answerSpeak(committee, c, true, who)} aria-label={`Approve ${c}`} className={`${btnSolid} !px-2.5 !py-1.5`}><Check size={14} /></button>
                   <button onClick={() => answerSpeak(committee, c, false, who)} aria-label={`Decline ${c}`} className={`${btnLine} !px-2.5 !py-1.5`}><X size={14} /></button>
@@ -100,7 +107,7 @@ export function Speakers({ committee, who }: { committee: string; who: string })
           {q.map((s, i) => (
             <m.li key={s + i} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}
               className={`flex items-center justify-between px-2 py-1.5 ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
-              <span><span className="mr-2 font-mono text-ink-2">{i + 1}</span>{s}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
+              <span className="flex items-center gap-2"><span className="font-mono text-ink-2">{i + 1}</span>{s}<Flag name={s} />{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
               <button onClick={() => setSpeakers(committee, q.filter((_, j) => j !== i))} aria-label={`Remove ${s}`} className="text-ink-2 hover:text-ink"><X size={14} /></button>
             </m.li>
           ))}
@@ -216,7 +223,7 @@ export function SpeakBar({ me }: { me: AccessCode }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3 border border-hairline bg-surface-elevated px-4 py-3">
       <span className="meta text-ink-2">Speakers' list</span>
-      <span className="min-w-0 flex-1 basis-40 truncate text-sm">{q.length ? q.slice(0, 4).map((x, i) => `${i + 1}. ${x}`).join('   ') : 'Nobody yet.'}</span>
+      <span className="min-w-0 flex-1 basis-40 truncate text-sm">{q.length ? q.slice(0, 4).map((x, i) => <span key={x} className="mr-4 inline-flex items-center gap-1.5">{i + 1}. {x}<Flag name={x} /></span>) : 'Nobody yet.'}</span>
       {d && (pos >= 0
         ? <span className="meta text-accent">You are #{pos + 1}{pos === 0 ? ' · speaking' : ''}</span>
         : asked ? <span className="meta text-ink-2">Request sent. Waiting for the Chair.</span>

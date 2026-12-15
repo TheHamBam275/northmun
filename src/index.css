@@ -72,3 +72,6 @@
 
 /* Chair tutorial highlight */
 [data-tour-on] { scroll-margin-top: 90px; outline: 2px solid #5B9BEA; outline-offset: 4px; transition: outline-color .3s; }
+
+@keyframes tape { to { transform: translateX(-100%); } }
+@keyframes pencil { 0%,100% { transform: translate(0,-3px) rotate(0deg); } 50% { transform: translate(1px,-1px) rotate(-8deg); } }

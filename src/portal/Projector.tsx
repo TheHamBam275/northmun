@@ -2,6 +2,7 @@ import { Maximize, X } from 'lucide-react';
 import { useStore } from '../services/portalStore';
 import { Logo } from '../components/ui';
 import { VoteBoard } from './Vote';
+import { Flag } from './Floor';
 import { Pill, Redline, ResolutionViewer, committeeOf, mmss, useTimeLeft } from './kit';
 
 /** Lecture-hall view: high contrast, large type, the resolution and the amendment being debated side by side. */
@@ -28,7 +29,7 @@ export function Projector({ committee, back }: { committee: string; back: string
           <p className="truncate text-ink-2">{c.title}</p>
         </div>
         <Pill s={st.sessions[committee] ?? 'In Session'} />
-        {speaker && <p className="text-lg"><span className="meta mr-2 text-ink-2">Speaking</span>{speaker}</p>}
+        {speaker && <p className="text-lg"><span className="meta mr-2 text-ink-2">Speaking</span>{speaker} <Flag name={speaker} className="ml-2 align-[-2px]" /></p>}
         {timer && (
           <p className={`font-mono text-3xl tabular-nums sm:text-5xl ${left === 0 ? 'text-[var(--diff-strike-ink)]' : ''}`} style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss(left ?? 0)}</p>
         )}

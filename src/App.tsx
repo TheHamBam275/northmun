@@ -16,6 +16,7 @@ import { Footer, StudioCredit } from './components/Footer';
 import { Manifesto } from './components/Manifesto';
 import { OutlineBand } from './components/Flourish';
 import { Marquee } from './components/Marquee';
+import { PortalWarp, WARP_MS, WARP_SWAP } from './components/PortalWarp';
 
 const isPortal = (h: string) => h === 'portal' || h === 'weekly' || h.startsWith('weekly-') || h.startsWith('portal-') || h.startsWith('projector-');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,15 +27,22 @@ export default function App() {
   const apply = (id = 'individual') => setTier(id);
   const [hash, setHash] = useState(() => location.hash.slice(1));
   const hashRef = useRef(hash);
+  const swap = useRef(0), done = useRef(0);
+  const [warp, setWarp] = useState(0);
   useEffect(() => {
     // Moving into, out of or around the portals cross-fades the whole page (View Transitions API, where supported).
     const on = () => {
       const next = location.hash.slice(1);
       const prev = hashRef.current;
       hashRef.current = next;
-      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-      if ((isPortal(next) || isPortal(prev)) && doc.startViewTransition && !calm()) doc.startViewTransition(() => flushSync(() => setHash(next)));
-      else setHash(next);
+      const kind = (h: string) => (h === 'portal' ? 'start' : h.startsWith('weekly') ? 'weekly' : h.startsWith('projector-') ? 'projector' : h.startsWith('portal-') ? 'conf' : '');
+      clearTimeout(swap.current); clearTimeout(done.current);
+      if ((isPortal(next) || isPortal(prev)) && kind(next) !== kind(prev) && !calm()) {
+        // The portal covers the screen, the page changes underneath it, then it opens.
+        setWarp((n) => n + 1);
+        swap.current = window.setTimeout(() => flushSync(() => setHash(next)), WARP_SWAP);
+        done.current = window.setTimeout(() => setWarp(0), WARP_MS + 50);
+      } else { setWarp(0); setHash(next); }
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
@@ -75,9 +83,10 @@ export default function App() {
     if (lenis) lenis.scrollTo(el); else el.scrollIntoView(); // html scroll-padding-top clears the fixed nav
   }, [hash, inPortal]);
 
-  if (inPortal) return <Suspense fallback={<div className="min-h-screen bg-[#0a0b0d]" />}><Portal route={hash} /></Suspense>;
+  if (inPortal) return <><Suspense fallback={<div className="min-h-screen bg-[#0a0b0d]" />}><Portal route={hash} /></Suspense>{warp > 0 && <PortalWarp key={warp} />}</>;
   return (
     <div key={replay}>
+      {warp > 0 && <PortalWarp key={warp} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2 focus:text-black">Skip to content</a>
       <Nav onApply={() => apply()} />
       <main id="main">

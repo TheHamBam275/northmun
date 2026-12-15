@@ -32,6 +32,8 @@ function Timer({ committee }: { committee: string }) {
   const set = (duration: number) => setTimer(committee, { duration, endsAt: null, left: duration });
   const play = () => t && setTimer(committee, { ...t, endsAt: Date.now() + left });
   const pause = () => t && setTimer(committee, { ...t, endsAt: null, left });
+  const [cm, setCm] = useState(''), [cs, setCs] = useState('');
+  const custom = (e: FormEvent) => { e.preventDefault(); const d = ((Number(cm) || 0) * 60 + (Number(cs) || 0)) * 1000; if (d > 0) { set(d); setCm(''); setCs(''); } };
   const pct = t ? (left / t.duration) * 100 : 0;
   return (
     <section data-tour="timer" className="border border-hairline bg-surface-elevated p-5">
@@ -43,6 +45,12 @@ function Timer({ committee }: { committee: string }) {
       <div className="mt-4 grid grid-cols-4 gap-1">
         {[60, 90, 120, 600].map((s) => <button key={s} onClick={() => set(s * 1000)} className={btnLine}>{mmss(s * 1000)}</button>)}
       </div>
+      <form onSubmit={custom} className="mt-2 flex items-center gap-1">
+        <input inputMode="numeric" aria-label="Minutes" placeholder="min" value={cm} onChange={(e) => setCm(e.target.value.replace(/\D/g, '').slice(0, 3))} className={`${inputCls} !px-2 text-center`} />
+        <span className="font-mono text-ink-2">:</span>
+        <input inputMode="numeric" aria-label="Seconds" placeholder="sec" value={cs} onChange={(e) => setCs(e.target.value.replace(/\D/g, '').slice(0, 2))} className={`${inputCls} !px-2 text-center`} />
+        <button className={btnLine} disabled={!(Number(cm) || Number(cs))}>Set time</button>
+      </form>
       <div className="mt-2 grid grid-cols-2 gap-1">
         {t?.endsAt ? <button onClick={pause} className={btnSolid}><Pause size={14} aria-hidden /> Pause</button>
           : <button onClick={play} disabled={!t || left === 0} className={btnSolid}><Play size={14} aria-hidden /> Start</button>}

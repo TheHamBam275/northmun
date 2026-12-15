@@ -13,6 +13,7 @@ import { Projector } from './Projector';
 
 const SESSION = 'northmun-session';
 const roleName: Record<Role, string> = { delegate: 'Delegate Portal', chair: 'Chair Portal', secretariat: 'Secretariat' };
+import { PencilText } from './Pencil';
 const OPENS = '23 April 2027';
 
 function Credit() {
@@ -205,7 +206,7 @@ function Start() {
                 {closed && (
                   <m.div aria-hidden initial={{ opacity: 0, y: -8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease: EASE, delay: 0.5 }}
                     className="pointer-events-none absolute -top-14 right-6 z-10 flex items-end gap-1 text-[#5B9BEA] sm:right-10">
-                    <span className="meta -rotate-3 pb-5 text-[#FFD60A]">Opens {OPENS}</span>
+                    <PencilText className="meta -rotate-3 pb-5 text-[#FFD60A]" />
                     <svg width="46" height="44" viewBox="0 0 46 44" fill="none" stroke="#FFD60A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4c18-4 34 6 33 28" /><path d="M28 26l9 10 8-11" /></svg>
                   </m.div>
                 )}

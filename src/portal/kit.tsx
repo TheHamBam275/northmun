@@ -105,7 +105,7 @@ export function ResolutionViewer({ r, onClause, highlight, big, onHistory }: {
       </header>
 
       <div className={`mt-6 space-y-3 ${big ? 'text-lg leading-relaxed sm:text-2xl' : 'text-[16px] leading-[1.7]'}`}>
-        <p className="font-serif text-xl italic text-ink-2">The {r.committee === 'UNSC' ? 'Security Council' : r.committee === 'UNHRC' ? 'Human Rights Council' : 'General Assembly'},</p>
+        <p className="font-serif text-xl italic text-ink-2">The {({ UNSC: 'Security Council', UNDP: 'Executive Board', HOC: 'House of Commons', G20: 'Leaders of the G20' } as Record<string, string>)[r.committee] ?? r.committee},</p>
         {r.preamble.map((p, i) => (
           <p key={i} className="pl-3 sm:pl-6"><em className="font-serif text-[1.1em]">{p.verb}</em> {p.text}</p>
         ))}

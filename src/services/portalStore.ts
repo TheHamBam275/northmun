@@ -35,7 +35,7 @@ export interface State {
   sessions: Record<string, SessionState>; speakers: Record<string, string[]>; timers: Record<string, Timer>; log: LogEntry[];
 }
 
-export const PREFIX: Record<string, string> = { DISC: 'GA1', SOCHUM: 'GA3', UNHRC: 'HRC', UNSC: 'UNSC', JCC: 'JCC' };
+export const PREFIX: Record<string, string> = { UNSC: 'UNSC', UNDP: 'UNDP', HOC: 'HOC', G20: 'G20' };
 export const uid = () => Math.random().toString(36).slice(2, 10);
 const T = (iso: string) => Date.parse(iso);
 
@@ -62,36 +62,36 @@ function seed(): State {
     version: 0, history: [], at: T('2027-04-24T10:15:00+01:00'),
   };
   const ga1: Resolution = {
-    id: uid(), committee: 'DISC', code: 'GA1/RES/1.1', topic: 1, status: 'Passed', approved: true,
-    title: 'Ensuring Meaningful Human Control over Lethal Autonomous Weapons Systems',
-    submitters: ['Austria', 'Mexico'], cosubmitters: ['Ireland', 'New Zealand', 'Chile', 'Philippines'], signatories: ['Brazil', 'Kenya', 'Norway', 'Peru', 'Sri Lanka'],
+    id: uid(), committee: 'UNDP', code: 'UNDP/RES/1.1', topic: 1, status: 'Passed', approved: true,
+    title: 'Financing Sustainable Development in Least Developed Countries',
+    submitters: ['Ghana', 'Bangladesh'], cosubmitters: ['Ireland', 'Rwanda', 'Chile', 'Philippines'], signatories: ['Brazil', 'Kenya', 'Norway', 'Peru', 'Sri Lanka'],
     preamble: [
-      { verb: 'Guided by', text: 'the purposes and principles of the Charter of the United Nations and the principles of international humanitarian law,' },
-      { verb: 'Alarmed', text: 'by the rapid development of weapons systems capable of selecting and engaging targets without human intervention,' },
-      { verb: 'Affirming', text: 'that human beings must remain accountable for decisions on the use of lethal force,' },
+      { verb: 'Guided by', text: 'the 2030 Agenda for Sustainable Development and the Addis Ababa Action Agenda,' },
+      { verb: 'Concerned', text: 'that least developed countries receive a shrinking share of international development finance,' },
+      { verb: 'Affirming', text: 'that development is best led by the countries and communities it is meant to serve,' },
     ],
     operative: [
-      c('Affirms', 'that the use of force must at all times remain under meaningful human control;'),
-      c('Calls upon', 'all Member States to conduct legal reviews of new weapons systems in accordance with Article 36 of Additional Protocol I to the Geneva Conventions;'),
-      c('Establishes', 'an open-ended working group to develop, by 2029, a legally binding instrument prohibiting weapons systems that cannot be used with meaningful human control;'),
-      c('Decides', 'to include in the provisional agenda of its next session an item entitled "Lethal autonomous weapons systems".'),
+      c('Calls upon', 'donor states to meet the target of 0.7 per cent of gross national income for official development assistance;'),
+      c('Encourages', 'the use of concessional loans and grants in place of loans on commercial terms;'),
+      c('Establishes', 'a pooled fund, administered by UNDP, to support locally led infrastructure and public services in least developed countries;'),
+      c('Decides', 'to review progress at its next session.'),
     ],
     version: 1, history: [{ at: T('2027-04-24T16:40:00+01:00'), from: 'v1.0', to: 'v1.1', note: 'AMD-01 (Germany) amended Clause 3' }],
     votes: { for: 41, against: 9, abstain: 6 }, at: T('2027-04-24T11:05:00+01:00'),
   };
   const ga3: Resolution = {
-    id: uid(), committee: 'SOCHUM', code: 'GA3/RES/1.1', topic: 1, status: 'Submitted', approved: false,
-    title: 'Protecting the Rights of Persons Displaced by Climate Change',
-    submitters: ['Fiji'], cosubmitters: ['Tuvalu', 'Bangladesh', 'Kenya'], signatories: ['Philippines', 'Vanuatu', 'Colombia'],
+    id: uid(), committee: 'G20', code: 'G20/RES/1.1', topic: 1, status: 'Submitted', approved: false,
+    title: 'Debt Sustainability for Low-Income Economies',
+    submitters: ['Brazil'], cosubmitters: ['South Africa', 'Indonesia', 'India'], signatories: ['Mexico', 'Argentina', 'Türkiye'],
     preamble: [
-      { verb: 'Recalling', text: 'the 1951 Convention relating to the Status of Refugees and its 1967 Protocol,' },
-      { verb: 'Deeply concerned', text: 'that the number of people displaced by sudden and slow-onset climate events continues to rise,' },
-      { verb: 'Recognising', text: 'that persons displaced across borders by climate change fall outside existing protection frameworks,' },
+      { verb: 'Recalling', text: 'the Common Framework for Debt Treatments beyond the Debt Service Suspension Initiative,' },
+      { verb: 'Deeply concerned', text: 'that debt service now exceeds health spending in many low-income economies,' },
+      { verb: 'Recognising', text: 'that delays in restructuring raise the cost of recovery for debtors and creditors alike,' },
     ],
     operative: [
-      c('Calls upon', 'Member States to grant temporary protection to persons displaced across borders by climate-related disasters;'),
-      c('Recommends', 'the creation of regional frameworks for planned relocation, developed with the communities affected;'),
-      c('Requests', 'the Office of the United Nations High Commissioner for Refugees to report on gaps in international protection within two years.'),
+      c('Calls upon', 'all official and private creditors to take part in restructuring on comparable terms;'),
+      c('Recommends', 'a standstill on debt service while negotiations are under way;'),
+      c('Requests', 'the International Monetary Fund and the World Bank to report on the progress of the Common Framework within one year.'),
     ],
     version: 0, history: [], at: T('2027-04-24T14:20:00+01:00'),
   };
@@ -107,30 +107,30 @@ function seed(): State {
       { id: uid(), code: 'AMD-03', committee: 'UNSC', resolutionId: unsc.id, action: 'ADD', afterId: o[3].id, verb: 'Further requests',
         text: 'that the report include the perspectives of small island developing states and landlocked states dependent on maritime trade;',
         classification: 'Friendly', submitter: 'Ghana', cosignatories: ['Switzerland'], status: 'Pending Dais Review', at: T('2027-04-24T12:05:00+01:00') },
-      { id: uid(), code: 'AMD-01', committee: 'DISC', resolutionId: ga1.id, action: 'AMEND', clauseId: ga1.operative[2].id, verb: 'Establishes',
-        text: 'an open-ended working group to develop, by 2029, a legally binding instrument prohibiting weapons systems that cannot be used with meaningful human control;',
+      { id: uid(), code: 'AMD-01', committee: 'UNDP', resolutionId: ga1.id, action: 'AMEND', clauseId: ga1.operative[2].id, verb: 'Establishes',
+        text: 'a pooled fund, administered by UNDP, to support locally led infrastructure, health and education in least developed countries;',
         classification: 'Friendly', submitter: 'Germany', cosignatories: ['Netherlands'], status: 'Passed', at: T('2027-04-24T15:50:00+01:00') },
-      { id: uid(), code: 'AMD-01', committee: 'SOCHUM', resolutionId: ga3.id, action: 'ADD', afterId: null, verb: 'Encourages',
-        text: 'developed states to contribute to a voluntary fund supporting adaptation in the countries most at risk of displacement;',
-        classification: 'Friendly', submitter: 'Bangladesh', cosignatories: [], status: 'Pending Dais Review', at: T('2027-04-24T15:10:00+01:00') },
+      { id: uid(), code: 'AMD-01', committee: 'G20', resolutionId: ga3.id, action: 'ADD', afterId: null, verb: 'Encourages',
+        text: 'creditors to publish the terms of all restructuring agreements;',
+        classification: 'Friendly', submitter: 'South Africa', cosignatories: [], status: 'Pending Dais Review', at: T('2027-04-24T15:10:00+01:00') },
     ],
     codes: [
       { code: '100001', role: 'delegate', name: 'Delegate of the United Kingdom', committee: 'UNSC', delegation: 'United Kingdom', active: true },
       { code: '100002', role: 'delegate', name: 'Delegate of France', committee: 'UNSC', delegation: 'France', active: true },
-      { code: '100003', role: 'delegate', name: 'Delegate of Fiji', committee: 'SOCHUM', delegation: 'Fiji', active: true },
+      { code: '100003', role: 'delegate', name: 'Delegate of Brazil', committee: 'G20', delegation: 'Brazil', active: true },
       { code: '200001', role: 'chair', name: 'Head Chair, UNSC', committee: 'UNSC', active: true },
-      { code: '200002', role: 'chair', name: 'Head Chair, SOCHUM', committee: 'SOCHUM', active: true },
-      { code: '900001', role: 'secretariat', name: 'Secretary-General', active: true },
+      { code: '200002', role: 'chair', name: 'Head Chair, G20', committee: 'G20', active: true },
+      { code: '900001', role: 'secretariat', name: 'Mustafa Burawi, Secretary-General', active: true },
     ],
     broadcasts: [{ id: uid(), at: T('2027-04-24T09:10:00+01:00'), title: 'Welcome to Day 02', body: 'Committee sessions begin at 09:30. Resolution submission closes at 16:00.' }],
-    sessions: { DISC: 'In Session', SOCHUM: 'Unmoderated Caucus', UNHRC: 'In Session', UNSC: 'Moderated Caucus', JCC: 'In Session' },
+    sessions: { UNSC: 'Moderated Caucus', UNDP: 'In Session', HOC: 'In Session', G20: 'Unmoderated Caucus' },
     speakers: { UNSC: ['France', 'Japan', 'Ecuador'] },
     timers: {},
     log: [],
   };
 }
 
-const KEY = 'northmun-portal-v3';
+const KEY = 'northmun-portal-v4';
 function load(): State {
   try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s) as State; } catch { /* blocked or corrupt */ }
   return seed();

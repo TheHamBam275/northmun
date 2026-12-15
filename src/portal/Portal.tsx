@@ -14,7 +14,7 @@ const roleName: Record<Role, string> = { delegate: 'Delegate Portal', chair: 'Ch
 const DEMO: [string, string][] = [
   ['100001', 'Delegate · United Kingdom · UNSC'],
   ['200001', 'Head Chair · UNSC'],
-  ['900001', 'Secretary-General · full access'],
+  ['900001', 'Mustafa Burawi · Secretary-General'],
 ];
 
 function Credit() {

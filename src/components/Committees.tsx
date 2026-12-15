@@ -4,13 +4,13 @@ import { ArrowUpRight, X } from 'lucide-react';
 import { committees, type Committee, type DifficultyTier } from '../data/conference';
 import { EASE, SectionHead, useDialog } from './ui';
 
-const tierDots: Record<DifficultyTier, number> = { Beginner: 1, Intermediate: 2, Advanced: 3 };
+const tierDots: Record<DifficultyTier, number> = { Beginner: 1, Intermediate: 2, Advanced: 3, Expert: 4 };
 
 function TierBadge({ tier }: { tier: DifficultyTier }) {
   return (
     <span className="meta inline-flex items-center gap-2 border border-hairline px-2.5 py-1 text-ink-2">
       <span aria-hidden className="flex gap-0.5">
-        {[1, 2, 3].map((n) => (
+        {[1, 2, 3, 4].map((n) => (
           <span key={n} className={`h-1.5 w-1.5 rounded-full ${n <= tierDots[tier] ? 'bg-accent' : 'bg-ink/20'}`} />
         ))}
       </span>
@@ -85,7 +85,7 @@ function Dossier({ c, onClose }: { c: Committee; onClose: () => void }) {
 
 export function Committees() {
   const [open, setOpen] = useState<Committee | null>(null);
-  // Paper fold: the grid starts as one square (DISC). Each panel then swings open on the edge
+  // Paper fold: the grid starts as one square (UNSC). Each panel then swings open on the edge
   // it shares with the panel before it, like a folded sheet being opened out.
   const deck = useRef<HTMLUListElement>(null);
   const seen = useInView(deck, { once: true, amount: 0.3 });
@@ -112,7 +112,7 @@ export function Committees() {
     <section id="committees" aria-labelledby="committees-title" className="bg-surface py-24 sm:py-32">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <SectionHead id="committees-title" eyebrow="Committees" title="Choose your committee.">
-          Five committees, from a first General Assembly to a live crisis. Select one to read its brief.
+          Four committees, from a first-time delegate’s UNDP to the G20 Summit. Select one to read its brief.
         </SectionHead>
 
         <ul
@@ -131,7 +131,7 @@ export function Committees() {
                 backfaceVisibility: 'hidden',
                 WebkitBackfaceVisibility: 'hidden',
               }}
-              className={`relative bg-surface ${settled ? '' : 'ring-1 ring-inset ring-[var(--border-hairline)]'} ${i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'} ${i === 4 ? 'sm:col-span-2 lg:col-span-3' : ''}`}
+              className={`relative bg-surface ${settled ? '' : 'ring-1 ring-inset ring-[var(--border-hairline)]'} lg:col-span-3`}
             >
               {/* the crease shadow fades as each panel flattens */}
               {!settled && i > 0 && (

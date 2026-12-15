@@ -32,3 +32,29 @@ export function PortalWarp() {
     </div>
   );
 }
+
+const WORDS = ['WHOOSH!', 'ZAP!', 'POOF!'];
+/** The cartoon portal for the Weekly MUN: wobbling bubblegum rings with a thick outline, stars and a comic burst word. */
+export function ToonWarp() {
+  const T = WARP_MS / 1000;
+  const rings = ['#FF5FA2', '#7C4DFF', '#2EE6A6', '#FFD60A', '#5B9BEA', '#FF5FA2', '#7C4DFF'];
+  const word = WORDS[Math.floor(Math.random() * WORDS.length)];
+  return (
+    <div role="presentation" aria-hidden className="fixed inset-0 z-[300] overflow-hidden">
+      <m.div className="absolute inset-0 flex items-center justify-center" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: ['circle(0% at 50% 50%)', 'circle(150% at 50% 50%)', 'circle(150% at 50% 50%)', 'circle(0% at 50% 50%)'] }} transition={{ duration: T, times: [0, 0.4, 0.64, 1], ease: [0.34, 1.56, 0.64, 1] }}>
+        <div className="absolute inset-0 bg-[#2a1760]" />
+        {rings.map((c, i) => (
+          <m.div key={i} className="absolute rounded-full border-[5px] border-[#111]" style={{ width: `${(rings.length - i) * 26}vmax`, height: `${(rings.length - i) * 26}vmax`, background: c }}
+            animate={{ scale: [1, 1.08, 0.94, 1.05, 1], rotate: i % 2 ? [0, 8, -8, 0] : [0, -8, 8, 0] }} transition={{ duration: T, repeat: 0, ease: 'easeInOut', delay: i * 0.02 }} />
+        ))}
+        <m.div className="absolute h-[18vmin] w-[18vmin] rounded-full border-[6px] border-[#111] bg-[#120a2e]" animate={{ scale: [0.6, 1.25, 1] }} transition={{ duration: 0.6, delay: 0.25 }} />
+        {[...Array(10)].map((_, i) => (
+          <m.span key={i} className="absolute text-4xl sm:text-6xl" style={{ left: `${8 + ((i * 37) % 84)}%`, top: `${10 + ((i * 53) % 78)}%`, color: i % 2 ? '#FFD60A' : '#fff', WebkitTextStroke: '2px #111' }}
+            initial={{ scale: 0, rotate: -40 }} animate={{ scale: [0, 1.4, 1, 0], rotate: [-40, 20, -10, 40] }} transition={{ duration: T * 0.8, delay: 0.1 + i * 0.05 }}>★</m.span>
+        ))}
+        <m.p className="relative font-extrabold italic text-white" style={{ fontSize: 'clamp(48px,14vw,150px)', WebkitTextStroke: '3px #111', textShadow: '6px 6px 0 #111', paintOrder: 'stroke fill' }}
+          initial={{ scale: 0, rotate: -12 }} animate={{ scale: [0, 1.35, 1, 1, 0], rotate: [-12, -6, -8, -8, 6] }} transition={{ duration: T, times: [0.15, 0.35, 0.45, 0.7, 0.85] }}>{word}</m.p>
+      </m.div>
+    </div>
+  );
+}

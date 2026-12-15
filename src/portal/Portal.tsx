@@ -10,6 +10,7 @@ import { DelegatePortal } from './Delegate';
 import { ChairPortal } from './Chair';
 import { SecretariatPortal } from './Secretariat';
 import { Projector } from './Projector';
+import { OfflineBadge, Verdict } from './Verdict';
 
 const SESSION = 'northmun-session';
 const roleName: Record<Role, string> = { delegate: 'Delegate Portal', chair: 'Chair Portal', secretariat: 'Secretariat' };
@@ -179,6 +180,8 @@ function ConferencePortal({ route }: { route: string }) {
       <footer className="border-t border-hairline">
         <div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-2 px-4 py-5 sm:px-6"><p className="meta text-ink-2">{conference.name} · Resolution Management System</p><Credit /></div>
       </footer>
+      <OfflineBadge />
+      {me.role !== 'secretariat' && <Verdict me={me} />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
         <AnimatePresence>
           {toast && (

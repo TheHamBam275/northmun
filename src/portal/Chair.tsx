@@ -305,6 +305,7 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
             {tab === 'roll' && <RollCall committee={committee} who={me.name} />}
             {!voting && tab === 'prog' && <Programme focus={committee} editable={committee} who={me.name} />}
             {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} who={me.name} /></div>}
+            {tab === 'tools' && <MinutesButton />}
           </div>
         </div>
         <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start">
@@ -314,4 +315,17 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
       </div>
     </div>
   );
+}
+
+/** Downloads the activity log as a CSV the Chair can open in Excel or Sheets. */
+function MinutesButton() {
+  const { log } = useStore();
+  const get = () => {
+    const q = (x: string) => `"${x.replace(/"/g, '""')}"`;
+    const rows = [...log].reverse().map((l) => [new Date(l.at).toLocaleString('en-GB'), l.who, l.what].map(q).join(','));
+    const url = URL.createObjectURL(new Blob(['\ufeffTime,By,Event\n' + rows.join('\n')], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), { href: url, download: `minutes.csv` }).click();
+    URL.revokeObjectURL(url);
+  };
+  return <button onClick={get} className="meta mt-4 border border-hairline px-4 py-3 hover:border-ink">Download minutes (CSV)</button>;
 }

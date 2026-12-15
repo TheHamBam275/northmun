@@ -145,7 +145,7 @@ function DelegateFloor({ me, flash }: { me: AccessCode; flash: (m: string) => vo
   const canAmend = !!r && open(r);
   const [writing, setWriting] = useState(false);
   const waiting = st.resolutions.filter((x) => x.committee === me.committee && !x.approved && x.submitters.includes(me.delegation ?? ''));
-  const newRes = isWeekly() && (
+  const newRes = (
     <>
       <button onClick={() => setWriting(true)} className={btnSolid}><Plus size={14} aria-hidden /> Submit resolution</button>
       <AnimatePresence>

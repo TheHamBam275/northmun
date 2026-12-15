@@ -37,7 +37,7 @@ export default function App() {
       hashRef.current = next;
       const kind = (h: string) => (h === 'portal' ? 'start' : h.startsWith('weekly') ? 'weekly' : h.startsWith('projector-') ? 'projector' : h.startsWith('portal-') ? 'conf' : '');
       clearTimeout(swap.current); clearTimeout(done.current);
-      if ((isPortal(next) || isPortal(prev)) && kind(next) !== kind(prev) && kind(next) !== 'weekly' && kind(prev) !== 'weekly' && !calm()) {
+      if ((isPortal(next) || isPortal(prev)) && kind(next) === 'conf' && kind(prev) !== 'conf' && !calm()) {
         // The portal covers the screen, the page changes underneath it, then it opens.
         setWarp((n) => n + 1);
         swap.current = window.setTimeout(() => flushSync(() => setHash(next)), WARP_SWAP);

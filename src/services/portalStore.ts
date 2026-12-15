@@ -33,7 +33,16 @@ export interface LogEntry { at: number; who: string; what: string }
 export type Vote = 'for' | 'against' | 'abstain';
 /** One roll-call vote in a committee. Delegates cast by country; the Chair closes it and the result is applied to the item. */
 export interface Ballot { id: string; kind: 'resolution' | 'amendment' | 'motion'; refId?: string; subject: string; open: boolean; at: number; closedAt?: number; votes: Record<string, Vote> }
+export type RollMark = 'present' | 'voting' | 'absent';
+export type MotionType = 'moderated' | 'unmoderated' | 'extend' | 'suspend' | 'adjourn' | 'close' | 'table' | 'order' | 'info' | 'privilege';
+export type MotionStatus = 'Proposed' | 'On the floor' | 'Passed' | 'Failed' | 'Dismissed' | 'Noted';
+export interface Motion { id: string; committee: string; type: MotionType; by: string; minutes?: number; speaking?: number; topic?: string; status: MotionStatus; at: number }
 export interface State {
+  /** Optional so older saved data still loads. presence = last heartbeat per delegation; roll = the Chair's roll call; speakReq = delegates asking to speak. */
+  presence?: Record<string, Record<string, { name: string; at: number }>>;
+  roll?: Record<string, { open: boolean; marks: Record<string, RollMark> }>;
+  speakReq?: Record<string, string[]>;
+  motions?: Record<string, Motion[]>;
   ballots: Record<string, Ballot>;
   resolutions: Resolution[]; amendments: Amendment[]; codes: AccessCode[]; broadcasts: Broadcast[];
   plan: Record<string, string>; sessions: Record<string, SessionState>; speakers: Record<string, string[]>; timers: Record<string, Timer>; log: LogEntry[];
@@ -145,7 +154,7 @@ function load(key = KEY, init: () => State = seed): State {
 let state = load();
 
 /** A blank room for a weekly session: no resolutions, no demo codes. */
-export const emptyState = (): State => ({ ballots: {}, resolutions: [], amendments: [], codes: [], broadcasts: [], plan: {}, sessions: {}, speakers: {}, timers: {}, log: [] });
+export const emptyState = (): State => ({ ballots: {}, presence: {}, roll: {}, speakReq: {}, motions: {}, resolutions: [], amendments: [], codes: [], broadcasts: [], plan: {}, sessions: {}, speakers: {}, timers: {}, log: [] });
 
 /** Points the store at another data set (the conference, or one weekly session). Call at the top of a portal's render. */
 export function useScope(key: string, init: () => State = seed) {
@@ -283,14 +292,16 @@ export const tally = (b?: Ballot) => {
 };
 
 /** Opens a vote on whatever is on the floor: the amendment if there is one, otherwise the resolution, otherwise a procedural motion. */
-export async function openBallot(committee: string, who: string) {
+export async function openBallot(committee: string, who: string, motionId?: string) {
   if (state.ballots?.[committee]?.open) return;
+  const mo = motionId ? state.motions?.[committee]?.find((x) => x.id === motionId) : undefined;
   const am = state.amendments.find((a) => a.committee === committee && a.status === 'On the Floor');
   const res = state.resolutions.find((r) => r.committee === committee && r.status === 'On the Floor');
-  const b: Ballot = am ? { id: uid(), kind: 'amendment', refId: am.id, subject: `${am.code} · ${am.submitter} amendment (${am.action}) to ${state.resolutions.find((r) => r.id === am.resolutionId)?.code ?? 'the resolution'}`, open: true, at: Date.now(), votes: {} }
+  const b: Ballot = mo ? { id: uid(), kind: 'motion', refId: mo.id, subject: `Motion · ${motionText(mo)}`, open: true, at: Date.now(), votes: {} }
+    : am ? { id: uid(), kind: 'amendment', refId: am.id, subject: `${am.code} · ${am.submitter} amendment (${am.action}) to ${state.resolutions.find((r) => r.id === am.resolutionId)?.code ?? 'the resolution'}`, open: true, at: Date.now(), votes: {} }
     : res ? { id: uid(), kind: 'resolution', refId: res.id, subject: `${res.code} · ${res.submitters[0] ?? 'Committee'} resolution · ${res.title}`, open: true, at: Date.now(), votes: {} }
     : { id: uid(), kind: 'motion', subject: 'Procedural motion', open: true, at: Date.now(), votes: {} };
-  await commit((s) => ({ ...s, ballots: { ...(s.ballots ?? {}), [committee]: b } }), who, `Voting opened on ${b.subject}`);
+  await commit((s) => ({ ...s, ballots: { ...(s.ballots ?? {}), [committee]: b }, sessions: mo ? { ...s.sessions, [committee]: 'Voting Procedure' } : s.sessions, motions: mo ? setMo(s, committee, mo.id, { status: 'On the floor' }) : s.motions }), who, `Voting opened on ${b.subject}`);
 }
 /** country = the delegation voting. A null vote withdraws it. Only works while the ballot is open. */
 export const castVote = (committee: string, country: string, v: Vote | null, who?: string) =>
@@ -317,5 +328,66 @@ export async function closeBallot(committee: string, who: string): Promise<strin
   } else if (b.kind === 'resolution' && b.refId) {
     await setResolution(b.refId, { status: passed ? 'Passed' : 'Failed', votes: { for: t.for, against: t.against, abstain: t.abstain } }, who, `${b.subject.split(' · ')[0]} ${passed ? 'passed' : 'failed'}: ${line}`);
   }
-  return `${b.subject.split(' · ')[0]} ${passed ? 'passed' : 'failed'}: ${line}.`;
+  if (b.kind === 'motion' && b.refId) {
+    const mo = state.motions?.[committee]?.find((x) => x.id === b.refId);
+    await commit((s) => ({ ...s, motions: setMo(s, committee, b.refId!, { status: passed ? 'Passed' : 'Failed' }) }));
+    if (mo && passed) await applyMotion(mo, who);
+  }
+  return `${b.kind === 'motion' ? 'The motion' : b.subject.split(' · ')[0]} ${passed ? 'passed' : 'failed'}: ${line}.`;
+}
+
+/* ---------- presence, roll call, speaking requests, motions ---------- */
+
+const setMo = (s: State, committee: string, id: string, patch: Partial<Motion>) => ({ ...(s.motions ?? {}), [committee]: (s.motions?.[committee] ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+
+/** shortcut: a heartbeat write every 45 s per delegate; move to Supabase Realtime presence for 100+ delegates. */
+export const ping = (committee: string, country: string, name: string, online = true) =>
+  commit((s) => ({ ...s, presence: { ...(s.presence ?? {}), [committee]: { ...(s.presence?.[committee] ?? {}), [country]: { name, at: online ? Date.now() : 0 } } } }));
+export const isOnline = (p?: { at: number }) => !!p && Date.now() - p.at < 120_000;
+
+export const requestToSpeak = (committee: string, country: string) =>
+  commit((s) => {
+    const q = s.speakReq?.[committee] ?? [];
+    return q.includes(country) || (s.speakers[committee] ?? []).includes(country) ? s : { ...s, speakReq: { ...(s.speakReq ?? {}), [committee]: [...q, country] } };
+  });
+export const answerSpeak = (committee: string, country: string, approve: boolean, who: string) =>
+  commit((s) => ({
+    ...s,
+    speakReq: { ...(s.speakReq ?? {}), [committee]: (s.speakReq?.[committee] ?? []).filter((c) => c !== country) },
+    speakers: approve && !(s.speakers[committee] ?? []).includes(country) ? { ...s.speakers, [committee]: [...(s.speakers[committee] ?? []), country] } : s.speakers,
+  }), who, `${country} ${approve ? 'added to' : 'declined for'} the speakers' list`);
+
+export const openRoll = (committee: string, who: string) =>
+  commit((s) => ({ ...s, roll: { ...(s.roll ?? {}), [committee]: { open: true, marks: {} } } }), who, `Roll call opened in ${committee}`);
+export const closeRoll = (committee: string, who: string) =>
+  commit((s) => ({ ...s, roll: { ...(s.roll ?? {}), [committee]: { open: false, marks: s.roll?.[committee]?.marks ?? {} } } }), who, `Roll call closed in ${committee}`);
+export const markRoll = (committee: string, country: string, mark: RollMark | null, who?: string) =>
+  commit((s) => {
+    const r = s.roll?.[committee] ?? { open: false, marks: {} };
+    const marks = { ...r.marks }; if (mark) marks[country] = mark; else delete marks[country];
+    return { ...s, roll: { ...(s.roll ?? {}), [committee]: { ...r, marks } } };
+  }, who, who ? `Roll call: ${country} marked ${mark ?? 'unmarked'}` : undefined);
+
+export const motionText = (m: Motion) => {
+  const base: Record<MotionType, string> = { moderated: 'a moderated caucus', unmoderated: 'an unmoderated caucus', extend: 'to extend the caucus', suspend: 'to suspend the meeting', adjourn: 'to adjourn the meeting', close: 'to close debate', table: 'to table the debate', order: 'Point of order', info: 'Point of information', privilege: 'Point of personal privilege' };
+  const bits = [m.minutes && `${m.minutes} min`, m.speaking && `${m.speaking} s per speaker`, m.topic && `“${m.topic}”`].filter(Boolean).join(', ');
+  return `${m.by}: ${m.type === 'order' || m.type === 'info' || m.type === 'privilege' ? base[m.type] : `motion for ${base[m.type]}`}${bits ? ` (${bits})` : ''}`;
+};
+export const raiseMotion = (m: Omit<Motion, 'id' | 'status' | 'at'>) =>
+  commit((s) => ({ ...s, motions: { ...(s.motions ?? {}), [m.committee]: [...(s.motions?.[m.committee] ?? []), { ...m, id: uid(), status: 'Proposed', at: Date.now() }] } }));
+export const answerMotion = (committee: string, id: string, status: MotionStatus, who: string) =>
+  commit((s) => ({ ...s, motions: setMo(s, committee, id, { status }) }), who, `Motion ${status.toLowerCase()}`);
+
+/** What a passed motion does to the floor: caucuses set the state and clock; the rest are recorded for the Chair to act on. */
+async function applyMotion(m: Motion, who: string) {
+  const c = m.committee;
+  if (m.type === 'moderated') {
+    const d = (m.speaking ?? 60) * 1000;
+    await commit((s) => ({ ...s, sessions: { ...s.sessions, [c]: 'Moderated Caucus' }, timers: { ...s.timers, [c]: { duration: d, endsAt: null, left: d } } }), who, `Moderated caucus: ${m.minutes ?? 10} min, ${m.speaking ?? 60} s per speaker`);
+  } else if (m.type === 'unmoderated') {
+    const d = (m.minutes ?? 10) * 60_000;
+    await commit((s) => ({ ...s, sessions: { ...s.sessions, [c]: 'Unmoderated Caucus' }, timers: { ...s.timers, [c]: { duration: d, endsAt: Date.now() + d, left: d } } }), who, `Unmoderated caucus: ${m.minutes ?? 10} min`);
+  } else if (m.type === 'extend') {
+    await commit((s) => { const t = s.timers[c]; if (!t) return s; const add = (m.minutes ?? 5) * 60_000; return { ...s, timers: { ...s.timers, [c]: { duration: t.duration + add, endsAt: t.endsAt ? t.endsAt + add : null, left: t.left + (t.endsAt ? 0 : add) } } }; }, who, `Caucus extended by ${m.minutes ?? 5} min`);
+  }
 }

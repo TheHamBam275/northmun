@@ -36,7 +36,7 @@ function Shell({ acct, onOut, children, toast }: { acct?: Account; onOut?: () =>
       </header>
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
-        <AnimatePresence>{toast && <m.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="bg-[#0a0b0d] px-5 py-3 text-sm text-white shadow-xl">{toast}</m.p>}</AnimatePresence>
+        <AnimatePresence>{toast && <m.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="bg-accent px-5 py-3 text-sm text-white shadow-xl">{toast}</m.p>}</AnimatePresence>
       </div>
     </div>
   );

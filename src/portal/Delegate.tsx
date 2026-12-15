@@ -6,6 +6,7 @@ import { Programme } from './Programme';
 import { Builder } from './Chair';
 import { committeeOf, isWeekly, projectorHref } from './kit';
 import { VoteSheet } from './Vote';
+import { MotionsDelegate, RollSheet, SpeakBar, useHeartbeat } from './Floor';
 import { m } from 'framer-motion';
 import { EASE } from '../components/ui';
 import { FloorStrip, AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, inputCls } from './kit';
@@ -275,18 +276,21 @@ function About({ me }: { me: AccessCode }) {
 }
 
 export function DelegatePortal({ me, flash }: { me: AccessCode; flash: (m: string) => void }) {
-  const [tab, setTab] = useState<'floor' | 'prog' | 'about'>('floor');
+  const [tab, setTab] = useState<'floor' | 'motions' | 'prog' | 'about'>('floor');
+  useHeartbeat(me);
   return (
     <div>
       <VoteSheet me={me} />
+      <RollSheet me={me} />
       <div role="tablist" className="mb-6 flex gap-1 overflow-x-auto border-b border-hairline">
-        {([['floor', 'The floor'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['about', 'My committee']] as const).map(([id, label]) => (
+        {([['floor', 'The floor'], ['motions', 'Raise a motion'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['about', 'My committee']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
             {label}{tab === id && <m.span layoutId="del-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
           </button>
         ))}
       </div>
-      {tab === 'floor' && <DelegateFloor me={me} flash={flash} />}
+      {tab === 'floor' && <><SpeakBar me={me} /><DelegateFloor me={me} flash={flash} /></>}
+      {tab === 'motions' && <MotionsDelegate me={me} />}
       {tab === 'prog' && <Programme focus={me.committee} />}
       {tab === 'about' && <About me={me} />}
     </div>

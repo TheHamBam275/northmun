@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Programme } from './Programme';
 import { AnimatePresence, m } from 'framer-motion';
-import { HelpCircle, ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { HelpCircle, ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
-  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setSpeakers, setTimer, uid, useStore, getState as useStoreSnapshot, openBallot, cancelBallot,
+  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setTimer, uid, useStore, getState as useStoreSnapshot, openBallot, cancelBallot,
   type AccessCode, type Amendment, type Clause, type Preamble, type Resolution, type SessionState,
 } from '../services/portalStore';
 import { EASE } from '../components/ui';
 import { ChairTour, useTour } from './ChairTour';
 import { ChairVote } from './Vote';
+import { CountryInput, MotionsChair, RollCall, Speakers, poolOf } from './Floor';
 import { STATE_INFO, isWeekly, projectorHref, AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, committeeOf, inputCls, mmss, useTimeLeft } from './kit';
 
 const STATES: SessionState[] = ['In Session', 'Moderated Caucus', 'Unmoderated Caucus', 'Voting Procedure'];
@@ -51,35 +52,6 @@ function Timer({ committee }: { committee: string }) {
   );
 }
 
-function Speakers({ committee }: { committee: string }) {
-  const q = useStore().speakers[committee] ?? [];
-  const [v, setV] = useState('');
-  const add = (e: FormEvent) => { e.preventDefault(); if (v.trim()) { setSpeakers(committee, [...q, v.trim()]); setV(''); } };
-  return (
-    <section data-tour="speakers" className="border border-hairline bg-surface-elevated p-5">
-      <div className="flex items-center justify-between">
-        <h3 className="meta text-ink-2">Speakers' list</h3>
-        <button onClick={() => setSpeakers(committee, q.slice(1))} disabled={!q.length} className="meta text-accent disabled:opacity-40">Next speaker →</button>
-      </div>
-      <ol className="mt-3 space-y-1">
-        <AnimatePresence initial={false}>
-          {q.map((s, i) => (
-            <m.li key={s + i} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}
-              className={`flex items-center justify-between px-2 py-1.5 ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
-              <span><span className="mr-2 font-mono text-ink-2">{i + 1}</span>{s}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
-              <button onClick={() => setSpeakers(committee, q.filter((_, j) => j !== i))} aria-label={`Remove ${s}`} className="text-ink-2 hover:text-ink"><X size={14} /></button>
-            </m.li>
-          ))}
-        </AnimatePresence>
-      </ol>
-      {!q.length && <p className="text-sm text-ink-2">The list is empty.</p>}
-      <form onSubmit={add} className="mt-3 flex gap-1">
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Add a delegation" aria-label="Add a delegation" className={inputCls} />
-        <button className={btnLine} aria-label="Add"><Plus size={14} /></button>
-      </form>
-    </section>
-  );
-}
 
 function ReturnNote({ onSend }: { onSend: (note: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -171,8 +143,8 @@ export function Builder({ committee, base, defaultSub, onDone }: { committee: st
         </select>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Submitters"><input className={inputCls} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="United Kingdom" /></Field>
-        <Field label="Co-submitters"><input className={inputCls} value={co} onChange={(e) => setCo(e.target.value)} /></Field>
+        <Field label="Submitters"><CountryInput multi pool={poolOf(committee)} value={sub} onChange={setSub} placeholder="Start typing, e.g. fra" /></Field>
+        <Field label="Co-submitters"><CountryInput multi pool={poolOf(committee)} value={co} onChange={setCo} placeholder="Start typing, e.g. bra" /></Field>
       </div>
       <fieldset className="space-y-2">
         <legend className="meta text-ink-2">Preambulatory clauses</legend>
@@ -285,8 +257,9 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
   const st = useStore();
   const session = st.sessions[committee] ?? 'In Session';
   const voting = !!st.ballots?.[committee]?.open;
+  const newMotions = (st.motions?.[committee] ?? []).filter((x) => x.status === 'Proposed').length;
   const pending = st.amendments.filter((a) => a.committee === committee && a.status === 'Pending Dais Review').length;
-  const [tab, setTab] = useState<'queue' | 'res' | 'prog' | 'tools'>('queue');
+  const [tab, setTab] = useState<'queue' | 'res' | 'motions' | 'roll' | 'prog' | 'tools'>('queue');
   const { open, close, replay } = useTour();
   return (
     <div>
@@ -296,8 +269,8 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
         <div data-tour="floor" role="radiogroup" aria-label="Floor status" className="order-last grid w-full grid-cols-2 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
           {STATES.map((s) => (
             <button key={s} role="radio" aria-checked={session === s} onClick={() => goFloor(committee, s, me.name, flash)}
-              className={`meta relative px-3 py-2.5 sm:py-2 ${session === s ? 'text-cta-ink' : 'text-ink-2 hover:text-ink'}`}>
-              {session === s && <m.span layoutId="session-pill" className="absolute inset-0 bg-cta" transition={{ duration: 0.2, ease: EASE }} />}
+              className={`meta relative px-3 py-2.5 sm:py-2 ${session === s ? 'font-bold text-accent' : 'text-ink-2 hover:text-ink'}`}>
+              {session === s && <m.span layoutId="session-pill" className="absolute inset-0 border border-accent bg-accent/10" transition={{ duration: 0.2, ease: EASE }} />}
               <span className="relative">{s}</span>
             </button>
           ))}
@@ -309,7 +282,7 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <div data-tour="tabs" role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
-            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['tools', 'Timer']] as const).map(([id, label]) => (
+            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['motions', `Motions${newMotions ? ` (${newMotions} new)` : ''}`], ['roll', 'Roll call'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['tools', 'Timer']] as const).map(([id, label]) => (
               <button key={id} data-tour={`tab-${id}`} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
                 {label}
                 {tab === id && <m.span layoutId="chair-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
@@ -320,13 +293,15 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
             {voting && <div className="mb-6"><ChairVote committee={committee} me={me} flash={flash} /></div>}
             {!voting && tab === 'queue' && <Queue me={me} committee={committee} flash={flash} />}
             {!voting && tab === 'res' && <Resolutions me={me} committee={committee} flash={flash} />}
+            {!voting && tab === 'motions' && <MotionsChair committee={committee} who={me.name} flash={flash} />}
+            {tab === 'roll' && <RollCall committee={committee} who={me.name} />}
             {!voting && tab === 'prog' && <Programme focus={committee} editable={committee} who={me.name} />}
-            {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} /></div>}
+            {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} who={me.name} /></div>}
           </div>
         </div>
         <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start">
           <Timer committee={committee} />
-          <Speakers committee={committee} />
+          <Speakers committee={committee} who={me.name} />
         </aside>
       </div>
     </div>

@@ -5,13 +5,15 @@ import { EASE } from '../components/ui';
 import { isWeekly } from './kit';
 
 const KEY = 'northmun-chair-tour-v1';
-type Tab = 'queue' | 'res' | 'prog' | 'tools';
+type Tab = 'queue' | 'res' | 'motions' | 'roll' | 'prog' | 'tools';
 // Short on purpose: a label on the arrow says what to look at, one line says why.
 const STEPS: { title: string; label?: string; body: string; target?: string; tab?: Tab }[] = [
   { title: 'Chair tour', body: 'A quick tour. Arrows show you where to look.' },
   { title: 'Floor status', label: 'Tap one of these', body: 'Your whole committee sees the change.', target: 'floor' },
   { title: 'Queue', label: 'Amendments arrive here', body: 'Approve one, then bring it to the floor.', target: 'tab-queue', tab: 'queue' },
   { title: 'Resolutions', label: 'Your drafts live here', body: 'Edit, send to the Secretariat, then bring to the floor.', target: 'tab-res', tab: 'res' },
+  { title: 'Motions', label: 'Delegates raise motions here', body: 'Put one to a vote, or dismiss it. A passed caucus starts by itself.', target: 'tab-motions', tab: 'motions' },
+  { title: 'Roll call', label: 'Who is here', body: 'See who is signed in and mark Present, Present and voting, or Absent.', target: 'tab-roll', tab: 'roll' },
   { title: 'Programme', label: 'What every committee is doing', body: 'Tap Change on your cards to update yours.', target: 'tab-prog', tab: 'prog' },
   { title: 'Clock', label: 'Start the timer here', body: 'Phone: this is the Timer tab. Speakers are below it.', target: 'timer', tab: 'tools' },
   { title: 'Projector', label: 'Tap to put it on the big screen', body: 'Shows the live resolution and clock to the room.', target: 'projector' },

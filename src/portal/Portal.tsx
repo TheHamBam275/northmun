@@ -174,7 +174,7 @@ function ConferencePortal({ route }: { route: string }) {
         <AnimatePresence>
           {toast && (
             <m.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.25, ease: EASE }}
-              className="pointer-events-auto bg-[#0a0b0d] px-5 py-3 text-sm text-white shadow-xl">{toast}</m.p>
+              className="pointer-events-auto bg-accent px-5 py-3 text-sm text-white shadow-xl">{toast}</m.p>
           )}
         </AnimatePresence>
       </div>

@@ -35,7 +35,7 @@ export function PencilText({ className = '' }: { className?: string }) {
       <span aria-hidden className="invisible">{FULL}</span>
       <span aria-hidden className="absolute inset-0 text-left">
         {text}
-        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden className={`ml-0.5 inline-block align-[-8px] ${mode === 'idle' ? 'opacity-0' : mode === 'erase' ? 'rotate-180' : 'animate-[pencil_.16s_ease-in-out_infinite]'}`} style={{ transformOrigin: '2px 22px' }}>
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden className={`ml-0.5 inline-block align-[-8px] ${mode === 'idle' ? 'opacity-0' : mode === 'erase' ? 'rotate-180' : 'animate-[pencil_.16s_ease-in-out_infinite]'}`} style={{ transformOrigin: '50% 50%' }}>
           <path d="M2 22l1.6-5.2L16 4.4l3.6 3.6L7.2 20.4z" fill="#FFD60A" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
           <path d="M2 22l1.6-5.2 3.6 3.6z" fill="#F4F0E4" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
           <path d="M16 4.4l1.9-1.9a1.4 1.4 0 012 0l1.6 1.6a1.4 1.4 0 010 2L19.6 8z" fill="#FF8FB1" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />

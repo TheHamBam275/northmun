@@ -78,7 +78,7 @@
 @keyframes rub { 0%,100% { transform: rotate(180deg) translateX(-2px); } 50% { transform: rotate(180deg) translateX(5px); } }
 
 /* Campus map: grey tiles, brand-blue campus, controls and credit styled to sit in the dark section */
-.campus-map .leaflet-tile-pane { filter: grayscale(1) brightness(1.2) contrast(1.05); }
+.campus-map .leaflet-tile-pane { filter: grayscale(1) brightness(.92) contrast(.95); }
 .campus-map .leaflet-control-zoom { border: 1px solid var(--border-hairline) !important; border-radius: 0; box-shadow: none; }
 .campus-map .leaflet-control-zoom a { background: #0A0B0D; color: #F4F0E4; border-bottom-color: var(--border-hairline); border-radius: 0; }
 .campus-map .leaflet-control-zoom a:hover { background: #1260B7; }

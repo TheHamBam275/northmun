@@ -56,7 +56,7 @@ export function Sponsors() {
       <div className="mx-auto mt-20 max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <p className="meta text-accent">Packages</p>
         <h3 className="mt-3 text-4xl leading-tight sm:text-5xl">Choose how you appear.</h3>
-        <div className="mt-8 overflow-x-auto border border-hairline" data-lenis-prevent>
+        <div className="mt-8 overflow-x-auto border border-hairline">
           <table className="w-full min-w-[640px] border-collapse text-left text-[15px]">
             <thead>
               <tr className="bg-surface-elevated">

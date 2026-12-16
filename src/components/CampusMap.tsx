@@ -17,7 +17,7 @@ export function CampusMap() {
       const L = (await import('leaflet')).default;
       await import('leaflet/dist/leaflet.css');
       map = L.map(el, { center: CENTRE, zoom: 15, minZoom: 13, maxZoom: 18, scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomControl: true, attributionControl: true });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
       // Grey wash over everything except the campus, so only the campus keeps its colour.
       L.polygon([[[90, -180], [90, 180], [-90, 180], [-90, -180]], CAMPUS], { stroke: false, fillColor: '#8a8f98', fillOpacity: 0.55, interactive: false }).addTo(map);
       L.polygon(CAMPUS, { color: '#5B9BEA', weight: 2, fillColor: '#1260B7', fillOpacity: 0.55, className: 'campus-glow' }).addTo(map);

@@ -75,9 +75,8 @@ const DRAFTS: Record<Kind, { label: string; subject: (f: string) => string; intr
       s.details?.message ? `You wrote: “${clip(s.details.message, 280)}”` : 'We would be glad to talk through what a partnership could look like.',
     ],
     next: (s) => [
-      s.details?.package && !/not sure/i.test(String(s.details.package)) ? `We have noted your interest in ${clip(s.details.package, 40)}. We will confirm exactly what it includes and by when.` : 'We will send the sponsorship packages and what each includes to this address.',
+      s.details?.package && !/not sure/i.test(String(s.details.package)) ? `We have noted your interest in ${clip(s.details.package, 40)}. We will confirm exactly what it includes.` : 'We will send the sponsorship packages and what each includes to this address.',
       `A member of the Secretariat will get in touch to talk about what suits ${s.org || 'you'}.`,
-      'Sponsors confirmed by the end of December 2026 appear in all of our pre-conference marketing. Logos are needed by mid-January 2027.',
     ],
   },
 };
@@ -106,6 +105,7 @@ function render(s: Sub) {
   const rows: [string, string][] = [['Name', s.name], ['Email', s.email], ['Registration', d.label]];
   if (s.org) rows.push([s.kind === 'sponsor' ? 'Organisation' : 'University / organisation', s.org]);
   if (s.kind === 'secretariat' && s.details?.position) rows.push(['Role applied for', clip(s.details.position, 80)]);
+
   if (s.kind === 'sponsor' && s.details?.package) rows.push(['Package', clip(s.details.package, 40)]);
 
   const intro = d.intro(s, first), next = d.next(s);
@@ -143,7 +143,7 @@ const REMIND: Record<string, { subject: (f: string) => string; line: string }> =
   university: { subject: (f) => `${f}, finish registering your delegation for NORTHMUN I`, line: 'Once it is done we will write to you about the size of your delegation and how committee places are shared out.' },
   chair: { subject: (f) => `${f}, your NORTHMUN I chair application is unfinished`, line: 'Every chair is trained before the conference, and we would like to read your application.' },
   secretariat: { subject: (f) => `${f}, your Secretariat application is waiting`, line: 'Applications are open now and we read them as they arrive. It only takes a few minutes to finish.' },
-  sponsor: { subject: (f) => `${f}, your NORTHMUN I sponsorship enquiry is unfinished`, line: 'Sponsors confirmed by the end of December 2026 appear in all of our pre-conference marketing.' },
+  sponsor: { subject: (f) => `${f}, your NORTHMUN I sponsorship enquiry is unfinished`, line: 'It only takes a minute to finish, and then the Secretariat can get in touch.' },
 };
 
 function reminderMail(d: { id: number; kind: string; name: string | null; org: string | null; token: string; reminders: number }) {

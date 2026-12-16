@@ -26,17 +26,3 @@ export const benefitRows: [string, [boolean, boolean, boolean, boolean]][] = [
   ['Speaking slot at a ceremony', [false, false, false, true]],
   ['Stall on site', [false, false, false, true]],
 ];
-
-export const budgetSplit: [string, string][] = [
-  ['About half', 'Catering across all three days'],
-  ['About a fifth', 'Delegate welcome packs: lanyards, printed background guides, programmes and stationery'],
-  ['The rest', 'Awards, marketing and day-to-day operations, with a small contingency held back'],
-];
-
-export const sponsorDates: [string, string][] = [
-  ['Sponsorship confirmed, in all pre-conference marketing', 'End of December 2026'],
-  ['Logos and branding assets received', 'Mid-January 2027'],
-  ['Final materials and inserts delivered', '1 April 2027'],
-  ['NORTHMUN I', '23–25 April 2027'],
-  ['Post-conference impact report', 'Within 30 days of the conference'],
-];

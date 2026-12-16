@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { rpc } from '../services/cloud';
 import { DRAFT_NOTE, saveDraft } from '../services/drafts';
 import { Button, Reveal, SectionHead } from './ui';
-import { benefitRows, budgetSplit, packages, sponsorDates, sponsorWhy } from '../data/sponsors';
+import { benefitRows, packages, sponsorWhy } from '../data/sponsors';
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -77,22 +77,6 @@ export function Sponsors() {
               </tr>
             </tbody>
           </table>
-        </div>
-        <div className="mt-14 grid gap-12 lg:grid-cols-2">
-          <div>
-            <p className="meta text-accent">Where your money goes</p>
-            <p className="mt-3 max-w-xl text-ink-2">Every pound goes directly into delivering the conference. We will share the full budget with any prospective sponsor on request.</p>
-            <ul className="mt-6 border-t border-hairline">
-              {budgetSplit.map(([a, b]) => <li key={a} className="grid grid-cols-[9rem_1fr] gap-4 border-b border-hairline py-4"><span className="font-serif text-xl">{a}</span><span className="text-ink-2">{b}</span></li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="meta text-accent">Key dates</p>
-            <ul className="mt-6 border-t border-hairline">
-              {sponsorDates.map(([a, b]) => <li key={a} className="grid gap-1 border-b border-hairline py-4 sm:grid-cols-[1fr_auto] sm:gap-6"><span>{a}</span><span className="font-mono text-sm text-accent">{b}</span></li>)}
-            </ul>
-            <p className="mt-4 text-sm text-ink-2">Committing early gives your brand more time to be seen.</p>
-          </div>
         </div>
       </div>
     </section>

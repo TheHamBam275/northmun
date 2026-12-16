@@ -2,7 +2,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { Check, Minus, X } from 'lucide-react';
 import { EASE } from '../components/ui';
 import { castVote, cancelBallot, closeBallot, tally, useStore, type AccessCode, type State, type Vote } from '../services/portalStore';
-import { btnLine, btnSolid, committeeOf } from './kit';
+import { btnLine, btnSolid, committeeOf, mmss, useTimeLeft } from './kit';
 
 const NEXT: Record<string, Vote | null> = { '': 'for', for: 'against', against: 'abstain', abstain: null };
 const META: Record<Vote, { label: string; word: string; box: string; icon: typeof Check; solid: string }> = {
@@ -89,12 +89,14 @@ export function VoteSheet({ me }: { me: AccessCode }) {
   const b = st.ballots?.[me.committee ?? ''];
   const country = me.delegation;
   const mine = country ? b?.votes[country] : undefined;
+  const t = st.timers[me.committee ?? ''];
+  const left = useTimeLeft(t);
   return (
     <AnimatePresence>
       {b?.open && country && (
         <m.div key={b.id} role="dialog" aria-label="Vote now" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.4, ease: EASE }}
           className="fixed inset-x-0 bottom-0 z-[75] border-t-4 border-accent bg-[#0a0b0d] p-4 pb-6 text-white shadow-[0_-12px_40px_rgba(0,0,0,.5)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[440px] sm:border-4 sm:pb-4">
-          <p className="meta text-[#5B9BEA]">Voting procedure · {country}</p>
+          <div className="flex items-center justify-between"><p className="meta text-[#5B9BEA]">Voting procedure · {country}</p>{t && <span className="font-mono text-xl tabular-nums" aria-label="Time left">{mmss(left ?? 0)}</span>}</div>
           <p className="meta mt-3 text-white/60">You are voting on this {b.kind}</p>
           <p className="mt-1 font-serif text-xl leading-snug">{b.subject}</p>
           <div className="mt-4 grid grid-cols-3 gap-2">

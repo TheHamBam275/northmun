@@ -9,6 +9,7 @@ import {
 import { EASE } from '../components/ui';
 import { ChairTour, useTour } from './ChairTour';
 import { ChairVote } from './Vote';
+import { resolve } from '../data/countries';
 import { CountryInput, MotionsChair, RollCall, Speakers, poolOf } from './Floor';
 import { STATE_INFO, isWeekly, projectorHref, AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, btnLine, btnSolid, committeeOf, inputCls, mmss, useTimeLeft } from './kit';
 
@@ -21,7 +22,7 @@ function goFloor(committee: string, s: SessionState, who: string, flash: (m: str
   const ms = (n: number) => ({ duration: n, endsAt: null as number | null, left: n });
   if (s === 'Moderated Caucus') setTimer(committee, ms(90_000));
   else if (s === 'Unmoderated Caucus') { setTimer(committee, { duration: 600_000, endsAt: Date.now() + 600_000, left: 600_000 }); }
-  else { const t = useStoreSnapshot().timers[committee]; if (t?.endsAt) setTimer(committee, { ...t, endsAt: null, left: Math.max(0, t.endsAt - Date.now()) }); }
+  else if (s === 'In Session') { const t = useStoreSnapshot().timers[committee]; if (t?.endsAt) setTimer(committee, { ...t, endsAt: null, left: Math.max(0, t.endsAt - Date.now()) }); }
   flash(`${committee} is now in ${s}. ${STATE_INFO[s]}`);
 }
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -134,9 +135,12 @@ export function Builder({ committee, base, defaultSub, onDone }: { committee: st
     e.preventDefault();
     const p = pre.filter((x) => x.text.trim()), o = ops.filter((x) => x.text.trim());
     if (title.trim().length < 6 || !list(sub).length || !o.length) return setErr('Add a title, at least one submitter and one operative clause.');
+    const pool = poolOf(committee), fix = (s: string) => list(s).map((x) => resolve(x, pool) ?? x);
+    const bad = [...fix(sub), ...fix(co)].find((x) => !pool.includes(x));
+    if (bad) return setErr(`"${bad}" is not a country in this committee. Pick it from the list.`);
     onDone({
       id: base?.id ?? uid(), committee, code: base?.code ?? nextResCode(committee, topic), title: title.trim(), topic, status: base?.status ?? 'Draft',
-      approved: base?.approved ?? false, submitters: list(sub), cosubmitters: list(co),
+      approved: base?.approved ?? false, submitters: fix(sub), cosubmitters: fix(co),
       preamble: p, operative: o.map((x) => ({ ...x, subs: x.subs?.filter(Boolean).length ? x.subs.filter(Boolean) : undefined })),
       version: base?.version ?? 0, history: base?.history ?? [], at: base?.at ?? Date.now(),
     });
@@ -340,7 +344,7 @@ function CaucusForm({ kind, committee, who, onClose, flash }: { kind: SessionSta
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const pool = poolOf(committee);
-    const country = pool.find((c) => c.toLowerCase() === by.trim().toLowerCase());
+    const country = resolve(by, pool);
     if (!country) return setErr('Pick the submitting country from the list.');
     if (mod && !topic.trim()) return setErr('Add the topic.');
     if (!(Number(min) > 0)) return setErr('Set how many minutes.');

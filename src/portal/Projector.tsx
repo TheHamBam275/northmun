@@ -3,6 +3,7 @@ import { useStore } from '../services/portalStore';
 import { Logo } from '../components/ui';
 import { VoteBoard } from './Vote';
 import { Flag } from './Floor';
+import { mpInfo } from '../data/mps';
 import { Pill, Redline, ResolutionViewer, committeeOf, mmss, useTimeLeft } from './kit';
 
 /** Lecture-hall view: high contrast, large type, the resolution and the amendment being debated side by side. */
@@ -60,7 +61,7 @@ export function Projector({ committee, back }: { committee: string; back: string
             <ol className="mt-4 space-y-2">
               {queue.map((s, i) => (
                 <li key={s + i} className={`flex items-center gap-4 px-4 py-3 text-2xl sm:text-3xl ${i === 0 ? 'bg-accent text-white' : ''}`}>
-                  <span className="w-8 font-mono text-xl opacity-70">{i + 1}</span><Flag name={s} className="!h-8 !w-11" />{s}
+                  <span className="w-8 font-mono text-xl opacity-70">{i + 1}</span>{!mpInfo(s) && <Flag name={s} className="!h-8 !w-11" />}{s}{mpInfo(s) && <Flag name={s} />}
                 </li>
               ))}
             </ol>

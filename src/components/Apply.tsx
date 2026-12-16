@@ -1,3 +1,4 @@
+import { DRAFT_NOTE, saveDraft } from '../services/drafts';
 import { useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { Check, X } from 'lucide-react';
@@ -60,7 +61,7 @@ function Dialog({ tierId, onClose }: { tierId: string; onClose: () => void }) {
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true); setFail('');
-    const details = sec ? { position: String(f.get('position') ?? ''), experience: String(f.get('experience') ?? '').slice(0, 3000) } : {};
+    const details = sec ? { position: String(f.get('position') ?? ''), reason: String(f.get('reason') ?? '').slice(0, 2000), experience: String(f.get('experience') ?? '').slice(0, 2000) } : {};
     try { await rpc('submit_form', { p_kind: role, p_name: name, p_email: email, p_org: university, p_details: details }); setDone(name.split(' ')[0]); }
     catch (err) { setFail((err as Error).message.includes('too many') ? 'Too many submissions from this connection. Try again in an hour.' : 'Could not send. Check your connection and try again.'); }
     finally { setBusy(false); }
@@ -83,7 +84,7 @@ function Dialog({ tierId, onClose }: { tierId: string; onClose: () => void }) {
       <m.div className="absolute inset-0 bg-black/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <m.div
         ref={ref} role="dialog" aria-modal="true" aria-labelledby="interest-title"
-        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto bg-surface-elevated p-7 text-ink shadow-2xl sm:p-9"
+        data-lenis-prevent className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain bg-surface-elevated p-7 text-ink shadow-2xl sm:p-9"
         initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }}
         transition={{ type: 'spring', damping: 30, stiffness: 340 }}
       >
@@ -96,7 +97,7 @@ function Dialog({ tierId, onClose }: { tierId: string; onClose: () => void }) {
             <Button className="mt-8" onClick={onClose}>Close</Button>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate className="mt-6 space-y-5">
+          <form onSubmit={submit} noValidate className="mt-6 space-y-5" onBlurCapture={(e) => { const t = e.target as HTMLElement; if (t.getAttribute('name') === 'email' || t.getAttribute('name') === 'university') saveDraft(e.currentTarget, role, 'university'); }}>
             <div>
               <h2 id="interest-title" className="text-4xl leading-tight">{sec ? 'Apply to the Secretariat' : 'Register your interest'}</h2>
               <p className="mt-2 text-ink-2">{sec ? 'Tell us which role you want and what you would bring.' : 'No payment and no commitment. We will tell you first when applications open.'}</p>
@@ -119,12 +120,17 @@ function Dialog({ tierId, onClose }: { tierId: string; onClose: () => void }) {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="experience" className="meta text-ink-2">Experience and why you want the role</label>
-                  <textarea id="experience" name="experience" rows={5} maxLength={3000} className="mt-2 w-full border border-hairline bg-surface px-4 py-3" />
+                  <label htmlFor="reason" className="meta text-ink-2">Why you want the role</label>
+                  <textarea id="reason" name="reason" rows={4} maxLength={2000} className="mt-2 w-full border border-hairline bg-surface px-4 py-3" />
+                </div>
+                <div>
+                  <label htmlFor="experience" className="meta text-ink-2">Your experience</label>
+                  <textarea id="experience" name="experience" rows={4} maxLength={2000} className="mt-2 w-full border border-hairline bg-surface px-4 py-3" />
                 </div>
               </>
             )}
             {fail && <p role="alert" className="text-sm text-[#b42318]">{fail}</p>}
+            <p className="text-xs text-ink-2">{DRAFT_NOTE}</p>
             <Button type="submit" className="w-full">{busy ? 'Sending…' : sec ? 'Send application' : 'Submit interest'}</Button>
           </form>
         )}

@@ -7,13 +7,14 @@ export function LeanText({ text }: { text: string }) {
   useEffect(() => {
     if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
+    const lift = () => 0.2 * parseFloat(getComputedStyle(els.current[0] ?? document.body).fontSize); // scales with the type so small screens are not cut either
     const move = (e: PointerEvent) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => els.current.forEach((el) => {
         if (!el) return;
         const r = el.getBoundingClientRect();
         const k = Math.max(0, 1 - Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) / 240);
-        el.style.transform = `translateY(${-26 * k}px) scale(${1 + 0.16 * k})`;
+        el.style.transform = `translateY(${-lift() * k}px) scale(${1 + 0.16 * k})`;
       }));
     };
     addEventListener('pointermove', move);

@@ -219,8 +219,11 @@ export function useTimeLeft(t?: { endsAt: number | null; left: number }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!t?.endsAt) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    tick(); // catch up at once, not after the first interval
+    const id = setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick); // a phone that slept shows the true time the moment it wakes
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, [t?.endsAt]);
   if (!t) return null;
   return t.endsAt ? Math.max(0, t.endsAt - now) : t.left;
@@ -231,7 +234,7 @@ export const STATE_INFO: Record<string, string> = {
   'In Session': 'Formal debate. The Chair recognises speakers from the list.',
   'Moderated Caucus': 'Short, timed speeches on a narrow topic. 90 seconds per speaker.',
   'Unmoderated Caucus': 'Delegates move freely to lobby and draft. A 10 minute clock is running.',
-  'Voting Procedure': 'Doors are closed and the clock is paused. Only voting is in order.',
+  'Voting Procedure': 'Doors are closed. Only voting is in order. The clock keeps running.',
 };
 
 /** What the floor is doing right now, with the live clock. Shown to delegates and mirrored from the Chair's controls. */

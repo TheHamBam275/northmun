@@ -45,7 +45,7 @@ export const committees: Committee[] = [
     title: 'United Nations Development Programme',
     tier: 'Beginner',
     topic: 'Paying for development in the world’s poorest countries.',
-    delegation: 'Up to 60 delegates',
+    delegation: 'Up to 70 delegates',
     brief:
       'Every country agrees that development matters. Few agree on who should fund it, and on what terms. UNDP asks how aid, investment and local ownership can work together, with a clear agenda and a dais happy to guide newer delegates. A good first committee.',
     agenda: ['Financing sustainable development in least developed countries', 'Strengthening local institutions and public services'],
@@ -56,7 +56,7 @@ export const committees: Committee[] = [
     title: 'House of Commons',
     tier: 'Intermediate',
     topic: 'Debating a bill before Parliament, the way Parliament does.',
-    delegation: 'Up to 45 delegates',
+    delegation: 'Up to 30 delegates',
     brief:
       'A different kind of committee. Delegates sit as Members of Parliament and take a bill through debate, amendment and division, under the conventions of the House. Party loyalty, backbench pressure and the Speaker’s eye all matter. Suited to delegates with a conference or two behind them.',
     agenda: ['Bill to be published in the Background Guide'],
@@ -67,7 +67,7 @@ export const committees: Committee[] = [
     title: 'G20 Summit',
     tier: 'Expert',
     topic: 'The world’s largest economies, at one table.',
-    delegation: 'Up to 30 delegates',
+    delegation: '20 delegates',
     brief:
       'Leaders of the major economies negotiate on debt, trade and the stability of the global financial system. There is no binding vote, only consensus, and a communiqué that every delegation can sign. Built for our most experienced delegates.',
     agenda: ['Debt sustainability for low-income economies', 'Reform of the international financial architecture'],
@@ -144,7 +144,8 @@ export const tiers: Tier[] = [
   },
 ];
 
-export const secretariatRoles = ['Deputy Secretary-General', 'Under-Secretary-General (Committees)', 'Head of Logistics', 'Head of Media and Communications', 'Head of Finance and Sponsorship', 'Head of Delegate Affairs', 'Other'];
+export const secretariatRoles = ['USG of Academics', 'USG of Logistics', 'USG of Press Corps', 'USG of Welfare', 'USG of Events', 'Other'];
+
 
 export const faqs: Faq[] = [
   { q: 'Who can attend?', a: 'NORTHMUN I is a university-level conference, open to students at UK and international universities. Full eligibility details will be published when applications open.' },

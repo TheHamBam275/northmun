@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 /**
- * The chamber as 125 seats, one per delegate.
+ * The chamber as 135 seats, one per delegate.
  * Seats fly in from the podium on load, light up around the cursor, and every few seconds
  * a recorded vote sweeps across the chamber with its tally.
  * Pure SVG + CSS transitions: no canvas, no WebGL, ~5 KB of markup.
  */
 
-const W = 600, H = 318, CX = 300, CY = 304, ROWS = 8, R0 = 120, R1 = 284, TOTAL = 125;
+const W = 600, H = 318, CX = 300, CY = 304, ROWS = 8, R0 = 120, R1 = 284, TOTAL = 135;
 
 type Seat = { x: number; y: number; i: number; v: 'y' | 'n' | 'a' };
 
@@ -85,7 +85,7 @@ export function Hemicycle() {
       }}
       onPointerLeave={(e) => { e.currentTarget.style.transform = ''; }}>
       <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={`w-full ${voting ? 'voting' : ''}`} onPointerMove={move} onPointerLeave={leave}
-        role="img" aria-label="A chamber of 125 seats, one for each delegate">
+        role="img" aria-label="A chamber of 135 seats, one for each delegate">
         <path d={`M${CX - 70} ${CY} a70 70 0 0 1 140 0`} fill="none" stroke="var(--border-hairline)" />
         <rect x={CX - 26} y={CY - 18} width="52" height="10" fill="var(--accent-brand)" className="podium" />
         {seats.map((s) => (
@@ -98,7 +98,7 @@ export function Hemicycle() {
           <span className="tally">
             <span className="text-[#5fd49a]">In favour {tally.y}</span> · <span className="text-[#ff7b9c]">Against {tally.n}</span> · <span>Abstaining {tally.a}</span> · <span className="text-ink">Adopted</span>
           </span>
-        ) : <span>125 Delegates - All Connected</span>}
+        ) : <span>135 Delegates - All Connected</span>}
       </figcaption>
     </figure>
   );

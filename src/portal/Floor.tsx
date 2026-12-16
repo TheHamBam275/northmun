@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { Check, Hand, Plus, X } from 'lucide-react';
-import { COUNTRIES, flagCode, suggest } from '../data/countries';
+import { COUNTRIES, flagCode, resolve, suggest } from '../data/countries';
+import { MP_NAMES, mpInfo } from '../data/mps';
 import { MOTIONS } from '../data/motions';
 import {
   answerMotion, answerSpeak, closeRoll, isOnline, markRoll, motionText, openBallot, openRoll, ping, raiseMotion, requestToSpeak, setSpeakers, setTimer, useStore,
@@ -13,13 +14,15 @@ import { rosterOf } from './Vote';
 
 /** A small flag image after a country name (flag emoji do not draw on Windows, so these are images). Hidden if the country has none. */
 export function Flag({ name, className = '' }: { name: string; className?: string }) {
+  const mp = mpInfo(name);
+  if (mp) return <span className="ml-2 text-sm font-normal normal-case text-ink-2">{mp.party} · {mp.constituency}</span>;
   const c = flagCode(name);
   if (!c) return null;
   return <img src={`https://flagcdn.com/w40/${c}.png`} srcSet={`https://flagcdn.com/w80/${c}.png 2x`} width={24} height={18} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} className={`inline-block h-[18px] w-6 border border-black/20 object-cover ${className}`} />;
 }
 
 /** Countries the committee can draw on: its own list (weekly) or every UN member (conference). */
-export const poolOf = (committee: string) => committeeOf(committee)?.countries ?? COUNTRIES;
+export const poolOf = (committee: string) => { const cs = committeeOf(committee)?.countries; return cs?.length ? cs : committee === 'HOC' ? MP_NAMES : cs ?? COUNTRIES; };
 
 /**
  * A text box that guesses the country as you type ("fra" → France).
@@ -35,6 +38,15 @@ export function CountryInput({ value, onChange, pool, multi, onPick, placeholder
   const taken = multi ? value.split(',').map((x) => x.trim().toLowerCase()) : [];
   const opts = useMemo(() => suggest(token, pool, 8).filter((c) => !taken.includes(c.toLowerCase())).slice(0, 6), [token, pool, value]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = focus && opts.length > 0 && !(opts.length === 1 && opts[0].toLowerCase() === token.toLowerCase());
+  useEffect(() => setHi(0), [token]);
+  // Leaving the box turns "fra" into France when only one country fits; anything else stays as typed.
+  const tidy = () => {
+    setFocus(false);
+    if (onPick) return;
+    const parts = value.split(',').map((x) => x.trim()).filter(Boolean).map((x) => resolve(x, pool) ?? x);
+    const next = multi ? parts.join(', ') : parts[0] ?? '';
+    if (next !== value.trim()) onChange(next);
+  };
   const pick = (c: string) => {
     if (onPick) { onPick(c); onChange(''); }
     else onChange(multi ? `${value.slice(0, cut)}${cut ? ' ' : ''}${c}, ` : c);
@@ -43,10 +55,11 @@ export function CountryInput({ value, onChange, pool, multi, onPick, placeholder
   return (
     <div className="relative">
       <input value={value} placeholder={placeholder} aria-label={label} autoComplete="off" className={inputCls}
-        onChange={(e) => { onChange(e.target.value); setHi(0); }} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 120)}
+        onChange={(e) => { onChange(e.target.value); setHi(0); }} onFocus={() => setFocus(true)} onBlur={() => setTimeout(tidy, 120)}
         onKeyDown={(e) => {
           if (!open) return;
-          if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => (h + 1) % opts.length); }
+          if (e.key === 'Escape') { e.preventDefault(); setFocus(false); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => (h + 1) % opts.length); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => (h + opts.length - 1) % opts.length); }
           else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(opts[hi] ?? opts[0]); }
         }} />
@@ -54,7 +67,7 @@ export function CountryInput({ value, onChange, pool, multi, onPick, placeholder
         <ul role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-auto border border-ink bg-surface-elevated shadow-lg">
           {opts.map((c, i) => (
             <li key={c} role="option" aria-selected={i === hi}>
-              <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(c); }} className={`block w-full px-3 py-2.5 text-left text-[15px] ${i === hi ? 'bg-[var(--border-hairline)]' : 'hover:bg-[var(--border-hairline)]'}`}>{c}</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(c); }} className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-[15px] ${i === hi ? 'bg-[var(--border-hairline)]' : 'hover:bg-[var(--border-hairline)]'}`}>{mpInfo(c) ? <span>{c}<span className="block text-xs text-ink-2">{mpInfo(c)!.party} · {mpInfo(c)!.constituency}</span></span> : <><Flag name={c} />{c}</>}</button>
             </li>
           ))}
         </ul>
@@ -71,7 +84,7 @@ export function Speakers({ committee, who, big = false }: { committee: string; w
   const req = st.speakReq?.[committee] ?? [];
   const [v, setV] = useState('');
   const add = (c: string) => { c = c.trim(); if (c && !q.includes(c)) setSpeakers(committee, [...q, c]); };
-  const submit = (e: FormEvent) => { e.preventDefault(); const g = suggest(v, poolOf(committee), 1)[0]; add(g ?? v); setV(''); };
+  const submit = (e: FormEvent) => { e.preventDefault(); const g = resolve(v, poolOf(committee)) ?? resolve(v); if (g) { add(g); setV(''); } };
   const next = () => {
     setSpeakers(committee, q.slice(1));
     const t = st.timers[committee];
@@ -107,7 +120,7 @@ export function Speakers({ committee, who, big = false }: { committee: string; w
           {q.map((s, i) => (
             <m.li key={s + i} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}
               className={`flex items-center justify-between ${big ? 'px-4 py-3' : 'px-2 py-1.5'} ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
-              <span className={`flex items-center ${big ? 'gap-4' : 'gap-2'}`}><span className="font-mono text-ink-2">{i + 1}</span>{big && <Flag name={s} className="!h-8 !w-11" />}{s}{!big && <Flag name={s} />}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
+              <span className={`flex items-center ${big ? 'gap-4' : 'gap-2'}`}><span className="font-mono text-ink-2">{i + 1}</span>{big && !mpInfo(s) && <Flag name={s} className="!h-8 !w-11" />}{s}{(!big || mpInfo(s)) && <Flag name={s} />}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
               <button onClick={() => setSpeakers(committee, q.filter((_, j) => j !== i))} aria-label={`Remove ${s}`} className="text-ink-2 hover:text-ink"><X size={14} /></button>
             </m.li>
           ))}

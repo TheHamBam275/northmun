@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BedDouble, MapPin, Plane, Plus, TrainFront } from 'lucide-react';
 import { conference, faqs } from '../data/conference';
 import { Reveal, SectionHead } from './ui';
+import { CampusMap } from './CampusMap';
 
 const icons = { rail: TrainFront, air: Plane, bed: BedDouble, pin: MapPin };
 
@@ -13,13 +14,8 @@ export function Venue() {
         <div className="lg:col-span-5">
           <SectionHead id="venue-title" eyebrow="Venue & Newcastle" title={v.heading}>{v.intro}</SectionHead>
           <Reveal delay={0.1} className="mt-10">
-            {/* OpenStreetMap needs no key; the filter turns its light tiles dark to match this section */}
             <div className="relative aspect-[4/3] w-full overflow-hidden border border-hairline">
-              <iframe
-                title="Map of central Newcastle upon Tyne showing Northumbria University City Campus"
-                src="https://www.openstreetmap.org/export/embed.html?bbox=-1.6400%2C54.9600%2C-1.5800%2C54.9900&layer=mapnik&marker=54.9775%2C-1.6075"
-                loading="lazy" className="absolute inset-0 h-full w-full" style={{ filter: 'invert(0.9) hue-rotate(180deg) saturate(0.6) contrast(0.9)' }}
-              />
+              <CampusMap />
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Northumbria+University+City+Campus+Newcastle" target="_blank" rel="noreferrer" className="meta mt-3 inline-block text-ink-2 underline underline-offset-4 hover:text-ink">Open in Google Maps</a>
             <p className="meta mt-3 text-accent">{conference.coordinates}</p>

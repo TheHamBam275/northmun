@@ -10,6 +10,7 @@ import {
 } from '../services/portalStore';
 import { EASE } from '../components/ui';
 import { Programme } from './Programme';
+import { CountryInput, poolOf } from './Floor';
 import { AmendmentCard, Drawer, Field, HistoryDrawer, Pill, ResolutionViewer, Tag, btnLine, btnSolid, inputCls } from './kit';
 
 const RES: ResStatus[] = ['Draft', 'Submitted', 'On the Floor', 'Passed', 'Failed'];
@@ -247,7 +248,7 @@ function Codes({ me }: { me: AccessCode }) {
         <p className="meta text-ink-2">Issue a new code</p>
         <Field label="Role"><select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}><option value="delegate">Delegate</option><option value="chair">Chair</option><option value="secretariat">Secretariat</option></select></Field>
         {f.role !== 'secretariat' && <Field label="Committee"><select className={inputCls} value={f.committee} onChange={(e) => setF({ ...f, committee: e.target.value })}>{committees.map((c) => <option key={c.code}>{c.code}</option>)}</select></Field>}
-        {f.role === 'delegate' && <Field label="Delegation"><input className={inputCls} value={f.delegation} onChange={(e) => setF({ ...f, delegation: e.target.value })} placeholder="Kenya" /></Field>}
+        {f.role === 'delegate' && <Field label={f.committee === 'HOC' ? 'Member of Parliament' : 'Delegation'}><CountryInput value={f.delegation} onChange={(v) => setF({ ...f, delegation: v })} pool={poolOf(f.committee)} placeholder={f.committee === 'HOC' ? 'Start typing a name or constituency' : 'Start typing a country'} label="Delegation" /></Field>}
         <Field label={f.role === 'secretariat' ? 'Name and title' : 'Name (optional)'}><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <button className={`${btnSolid} w-full py-3`}>Generate code</button>
         {made && <p role="status" className="font-mono text-sm text-accent">{made}</p>}
@@ -368,8 +369,8 @@ function Submissions({ me }: { me: AccessCode }) {
   const shown = kind === 'all' ? rows : rows.filter((r) => r.kind === kind);
   const csv = () => {
     const q = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
-    const body = shown.map((r) => [new Date(r.at).toLocaleString('en-GB'), KINDS[r.kind], r.name, r.email, r.org, r.details.position, r.details.experience ?? r.details.message].map(q).join(','));
-    const url = URL.createObjectURL(new Blob(['\ufeffDate,Type,Name,Email,Organisation,Role,Message\n' + body.join('\n')], { type: 'text/csv' }));
+    const body = shown.map((r) => [new Date(r.at).toLocaleString('en-GB'), KINDS[r.kind], r.name, r.email, r.org, r.details.position, r.details.reason, r.details.experience ?? r.details.message].map(q).join(','));
+    const url = URL.createObjectURL(new Blob(['\ufeffDate,Type,Name,Email,Organisation,Role,Why,Experience or message\n' + body.join('\n')], { type: 'text/csv' }));
     Object.assign(document.createElement('a'), { href: url, download: 'northmun-applications.csv' }).click();
     URL.revokeObjectURL(url);
   };
@@ -392,7 +393,8 @@ function Submissions({ me }: { me: AccessCode }) {
                 <p className="meta text-ink-2">{new Date(r.at).toLocaleString('en-GB')}</p>
               </div>
               <p className="mt-1 text-sm text-ink-2"><a href={`mailto:${r.email}`} className="underline">{r.email}</a>{r.org ? ` · ${r.org}` : ''}</p>
-              {(r.details.experience || r.details.message) && <p className="mt-3 whitespace-pre-wrap text-sm">{r.details.experience || r.details.message}</p>}
+              {r.details.reason && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="meta mr-2 text-ink-2">Why</span>{r.details.reason}</p>}
+              {(r.details.experience || r.details.message) && <p className="mt-3 whitespace-pre-wrap text-sm">{r.details.experience && <span className="meta mr-2 text-ink-2">Experience</span>}{r.details.experience || r.details.message}</p>}
             </li>
           ))}
         </ul>

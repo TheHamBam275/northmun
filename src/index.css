@@ -22,7 +22,7 @@
 }
 
 /* Hero masked reveal: pure CSS so it starts on first paint, no JS wait. 100ms stagger tail + 450ms = 550ms. */
-.mask { overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.mask { overflow: hidden; padding: 0.34em 0.14em 0.14em; margin: -0.34em -0.14em -0.14em; } /* room on every side so lifted or enlarged letters are never cut */
 .rise { display: block; animation: rise 450ms var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
 @keyframes rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
 .fade-in { animation: fade 450ms var(--ease) 100ms both; }
@@ -76,3 +76,16 @@
 @keyframes tape { to { transform: translateX(-100%); } }
 @keyframes pencil { 0%,100% { transform: translate(0,0) rotate(0deg); } 50% { transform: translate(1px,-1px) rotate(-6deg); } }
 @keyframes rub { 0%,100% { transform: rotate(180deg) translateX(-2px); } 50% { transform: rotate(180deg) translateX(5px); } }
+
+/* Campus map: grey tiles, brand-blue campus, controls and credit styled to sit in the dark section */
+.campus-map .leaflet-tile-pane { filter: grayscale(1) brightness(1.2) contrast(1.05); }
+.campus-map .leaflet-control-zoom { border: 1px solid var(--border-hairline) !important; border-radius: 0; box-shadow: none; }
+.campus-map .leaflet-control-zoom a { background: #0A0B0D; color: #F4F0E4; border-bottom-color: var(--border-hairline); border-radius: 0; }
+.campus-map .leaflet-control-zoom a:hover { background: #1260B7; }
+.campus-map .leaflet-control-attribution { background: rgba(10,11,13,.7); color: #9aa0a8; font-size: 10px; }
+.campus-map .leaflet-control-attribution a { color: #5B9BEA; }
+.campus-map .campus-glow { filter: drop-shadow(0 0 10px rgba(91,155,234,.9)); animation: campusPulse 3.2s ease-in-out infinite; }
+@keyframes campusPulse { 50% { fill-opacity: .8; } }
+.campus-pin-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -150%); white-space: nowrap; padding: 6px 10px; background: #1260B7; color: #fff; font: 700 11px/1.25 'Plus Jakarta Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; text-align: center; border: 1px solid #5B9BEA; }
+.campus-pin-label::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 14px; margin-left: -1px; background: #5B9BEA; }
+@media (prefers-reduced-motion: reduce) { .campus-map .campus-glow { animation: none; } }

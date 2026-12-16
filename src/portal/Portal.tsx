@@ -15,7 +15,6 @@ import { FloorChange, OfflineBadge, Verdict } from './Verdict';
 const SESSION = 'northmun-session';
 const roleName: Record<Role, string> = { delegate: 'Delegate Portal', chair: 'Chair Portal', secretariat: 'Secretariat' };
 import { PencilText } from './Pencil';
-import { PortalRing } from '../components/PortalRing';
 const OPENS = '23 April 2027';
 
 function Credit() {
@@ -206,15 +205,12 @@ function Start() {
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(50% 60% at 50% 0%, rgba(18,96,183,0.3), transparent 70%)' }} />
       <div className="relative mx-auto max-w-[1000px] px-5 py-8 sm:px-8">
         <a href="#top" className="meta inline-flex items-center gap-2 text-ink-2 hover:text-ink"><ArrowLeft size={14} aria-hidden /> Back to the public site</a>
-        <div className="relative mt-12 text-center">
-          <PortalRing />
-          <m.div className="relative" initial={{ opacity: 0, scale: 0.6, filter: 'blur(12px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease: EASE, delay: 0.5 }}>
-            <Logo variant="white" width={84} className="mx-auto" />
-            <h1 className="mt-6 text-5xl sm:text-6xl">Portals</h1>
-            <p className="mx-auto mt-4 max-w-lg text-ink-2">Choose where you are debating.</p>
-          </m.div>
+        <div className="mt-12 text-center">
+          <Logo variant="white" width={84} className="mx-auto" />
+          <h1 className="mt-6 text-5xl sm:text-6xl">Portals</h1>
+          <p className="mx-auto mt-4 max-w-lg text-ink-2">Choose where you are debating.</p>
         </div>
-        <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.9 }} className="mt-20 grid gap-14 md:grid-cols-2 md:gap-px md:border md:border-hairline md:bg-[var(--border-hairline)]">
+        <m.div className="mt-20 grid gap-14 md:grid-cols-2 md:gap-px md:border md:border-hairline md:bg-[var(--border-hairline)]">
           {cards.map(([href, title, body], i) => {
             const closed = href === '#portal-conference';
             return (
@@ -226,7 +222,7 @@ function Start() {
                     <svg width="46" height="44" viewBox="0 0 46 44" fill="none" stroke="#FFD60A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4c18-4 34 6 33 28" /><path d="M28 26l9 10 8-11" /></svg>
                   </m.div>
                 )}
-                <m.a href={href} initial={{ opacity: 0, y: -140, scale: 0.3, rotate: i ? 12 : -12 }} animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 90, damping: 15, delay: 0.9 + i * 0.15 }}
+                <m.a href={href} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.05 + i * 0.08 }}
                   className="group relative flex h-full flex-col overflow-hidden border border-hairline bg-surface p-8 transition-colors hover:bg-surface-elevated sm:p-10 md:border-0">
                   <h2 className="text-4xl">{title}</h2>
                   <p className="mt-3 text-ink-2">{body}</p>

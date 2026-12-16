@@ -65,7 +65,7 @@ export function CountryInput({ value, onChange, pool, multi, onPick, placeholder
 
 /* ---------- Chair: speakers' list ---------- */
 
-export function Speakers({ committee, who }: { committee: string; who: string }) {
+export function Speakers({ committee, who, big = false }: { committee: string; who: string; big?: boolean }) {
   const st = useStore();
   const q = st.speakers[committee] ?? [];
   const req = st.speakReq?.[committee] ?? [];
@@ -81,7 +81,7 @@ export function Speakers({ committee, who }: { committee: string; who: string })
     }
   };
   return (
-    <section data-tour="speakers" className="border border-hairline bg-surface-elevated p-5">
+    <section data-tour={big ? undefined : 'speakers'} className={`border border-hairline bg-surface-elevated ${big ? 'p-6 sm:p-8' : 'p-5'}`}>
       <div className="flex items-center justify-between">
         <h3 className="meta text-ink-2">Speakers' list</h3>
         <button onClick={next} disabled={!q.length} className="meta text-accent disabled:opacity-40">Next speaker →</button>
@@ -102,12 +102,12 @@ export function Speakers({ committee, who }: { committee: string; who: string })
           </ul>
         </div>
       )}
-      <ol className="mt-3 space-y-1">
+      <ol className={`mt-3 ${big ? 'space-y-2 text-2xl' : 'space-y-1'}`}>
         <AnimatePresence initial={false}>
           {q.map((s, i) => (
             <m.li key={s + i} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}
-              className={`flex items-center justify-between px-2 py-1.5 ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
-              <span className="flex items-center gap-2"><span className="font-mono text-ink-2">{i + 1}</span>{s}<Flag name={s} />{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
+              className={`flex items-center justify-between ${big ? 'px-4 py-3' : 'px-2 py-1.5'} ${i === 0 ? 'bg-surface font-semibold' : ''}`}>
+              <span className={`flex items-center ${big ? 'gap-4' : 'gap-2'}`}><span className="font-mono text-ink-2">{i + 1}</span>{big && <Flag name={s} className="!h-8 !w-11" />}{s}{!big && <Flag name={s} />}{i === 0 && <span className="meta ml-2 text-accent">speaking</span>}</span>
               <button onClick={() => setSpeakers(committee, q.filter((_, j) => j !== i))} aria-label={`Remove ${s}`} className="text-ink-2 hover:text-ink"><X size={14} /></button>
             </m.li>
           ))}

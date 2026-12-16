@@ -290,8 +290,8 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <div data-tour="tabs" role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
-            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['motions', `Motions${newMotions ? ` (${newMotions} new)` : ''}`], ['roll', 'Roll call'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['tools', 'Timer']] as const).map(([id, label]) => (
-              <button key={id} data-tour={`tab-${id}`} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${id === 'tools' ? 'lg:hidden' : ''} ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
+            {([['queue', `Queue${pending ? ` (${pending} new)` : ''}`], ['res', 'Resolutions'], ['motions', `Motions${newMotions ? ` (${newMotions} new)` : ''}`], ['roll', 'Roll call'], ...(isWeekly() ? [] : [['prog', 'Programme'] as const]), ['tools', "Speakers' list"]] as const).map(([id, label]) => (
+              <button key={id} data-tour={`tab-${id}`} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`meta relative whitespace-nowrap px-3 py-3 sm:px-4 ${tab === id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}>
                 {label}
                 {tab === id && <m.span layoutId="chair-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: EASE }} />}
               </button>
@@ -304,13 +304,13 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
             {!voting && tab === 'motions' && <MotionsChair committee={committee} who={me.name} flash={flash} />}
             {tab === 'roll' && <RollCall committee={committee} who={me.name} />}
             {!voting && tab === 'prog' && <Programme focus={committee} editable={committee} who={me.name} />}
-            {tab === 'tools' && <div className="space-y-4 lg:hidden"><Timer committee={committee} /><Speakers committee={committee} who={me.name} /></div>}
+            {tab === 'tools' && <div className="space-y-4"><div className="lg:hidden"><Timer committee={committee} /></div><Speakers committee={committee} who={me.name} big /></div>}
             {tab === 'tools' && <MinutesButton />}
           </div>
         </div>
         <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start">
           <Timer committee={committee} />
-          <Speakers committee={committee} who={me.name} />
+          {tab !== 'tools' && <Speakers committee={committee} who={me.name} />}
         </aside>
       </div>
     </div>

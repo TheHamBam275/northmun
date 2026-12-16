@@ -15,7 +15,7 @@ const STEPS: { title: string; label?: string; body: string; target?: string; tab
   { title: 'Motions', label: 'Delegates raise motions here', body: 'Put one to a vote, or dismiss it. A passed caucus starts by itself.', target: 'tab-motions', tab: 'motions' },
   { title: 'Roll call', label: 'Who is here', body: 'See who is signed in and mark Present, Present and voting, or Absent.', target: 'tab-roll', tab: 'roll' },
   { title: 'Programme', label: 'What every committee is doing', body: 'Tap Change on your cards to update yours.', target: 'tab-prog', tab: 'prog' },
-  { title: 'Clock', label: 'Start the timer here', body: 'Phone: this is the Timer tab. Speakers are below it.', target: 'timer', tab: 'tools' },
+  { title: 'Clock', label: 'Start the timer here', body: "Phone: this is the Speakers' list tab, with the timer above it.", target: 'timer', tab: 'tools' },
   { title: 'Projector', label: 'Tap to put it on the big screen', body: 'Shows the live resolution and clock to the room.', target: 'projector' },
 ];
 

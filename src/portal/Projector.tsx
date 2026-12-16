@@ -15,7 +15,9 @@ export function Projector({ committee, back }: { committee: string; back: string
   const r = rs.find((x) => x.status === 'On the Floor') ?? [...rs].sort((a, b) => b.at - a.at)[0];
   const floor = st.amendments.find((a) => a.committee === committee && a.status === 'On the Floor');
   const fr = floor && st.resolutions.find((x) => x.id === floor.resolutionId);
-  const speaker = st.speakers[committee]?.[0];
+  const queue = st.speakers[committee] ?? [];
+  const speaker = queue[0];
+  const side = !floor && queue.length > 0;
   const full = () => { document.documentElement.requestFullscreen?.().catch(() => { /* refused in this frame */ }); };
 
   if (!c) return <div data-surface="inverse" className="grid min-h-screen place-items-center bg-surface text-ink">Unknown committee. <a href={back} className="underline">Go back</a></div>;
@@ -42,7 +44,7 @@ export function Projector({ committee, back }: { committee: string; back: string
         <div className="h-1 bg-[var(--border-hairline)]"><div className="h-1 origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${(left ?? 0) / timer.duration})` }} /></div>
       )}
       {st.ballots?.[committee] && <div className="p-3 sm:p-6 lg:px-10"><VoteBoard committee={committee} big /></div>}
-      <main className={`grid gap-6 p-3 sm:gap-8 sm:p-6 lg:p-10 ${floor ? 'xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : ''}`}>
+      <main className={`grid gap-6 p-3 sm:gap-8 sm:p-6 lg:p-10 ${floor || side ? 'xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : ''}`}>
         {r ? <ResolutionViewer r={r} big highlight={floor?.clauseId} /> : <p className="py-24 text-center text-3xl text-ink-2">No resolution has been released to the floor yet.</p>}
         {floor && (
           <section aria-label="Amendment on the floor" className="order-first self-start border-2 border-accent bg-surface-elevated p-5 sm:p-8 xl:order-none xl:sticky xl:top-28">
@@ -50,6 +52,18 @@ export function Projector({ committee, back }: { committee: string; back: string
             <p className="mt-3 font-mono text-2xl sm:text-3xl">{floor.code} · {floor.action}</p>
             <p className="mt-2 text-xl text-ink-2">{floor.submitter} · {floor.classification}</p>
             <div className="mt-6"><Redline a={floor} r={fr} big /></div>
+          </section>
+        )}
+        {side && (
+          <section aria-label="Speakers' list" className="self-start border border-hairline bg-surface-elevated p-5 sm:p-8 xl:sticky xl:top-28">
+            <p className="meta text-ink-2">Speakers' list</p>
+            <ol className="mt-4 space-y-2">
+              {queue.map((s, i) => (
+                <li key={s + i} className={`flex items-center gap-4 px-4 py-3 text-2xl sm:text-3xl ${i === 0 ? 'bg-accent text-white' : ''}`}>
+                  <span className="w-8 font-mono text-xl opacity-70">{i + 1}</span><Flag name={s} className="!h-8 !w-11" />{s}
+                </li>
+              ))}
+            </ol>
           </section>
         )}
       </main>

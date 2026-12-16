@@ -1,0 +1,2 @@
+-- Applied 2026-12-16: portal_login column ambiguity fix; internal helpers not callable from the browser;
+-- every function that takes a code shares the 8-wrong-tries-per-10-minutes limit (_code_ok). See Supabase migrations for full text.

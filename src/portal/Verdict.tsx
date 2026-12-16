@@ -52,3 +52,30 @@ export function OfflineBadge() {
     </AnimatePresence>
   );
 }
+
+/** When the Chair changes the floor (caucus, voting, suspension), a band sweeps across every delegate's screen. */
+export function FloorChange({ me }: { me: AccessCode }) {
+  const now = useStore().sessions?.[me.committee ?? ''];
+  const last = useRef(now);
+  const [show, setShow] = useState('');
+  useEffect(() => {
+    if (!now || now === last.current) return;
+    last.current = now;
+    setShow(now);
+    const id = setTimeout(() => setShow(''), 2200);
+    return () => clearTimeout(id);
+  }, [now]);
+  return (
+    <AnimatePresence>
+      {show && (
+        <m.div key={show} role="status" className="pointer-events-none fixed inset-x-0 top-1/3 z-[65] overflow-hidden"
+          initial={{ clipPath: 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} exit={{ clipPath: 'inset(0 0 0 100%)' }} transition={{ duration: 0.45, ease: EASE }}>
+          <div className="bg-accent py-5 text-center text-white shadow-2xl">
+            <p className="meta opacity-80">The floor is now</p>
+            <p className="font-display text-4xl sm:text-6xl">{show}</p>
+          </div>
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
+}

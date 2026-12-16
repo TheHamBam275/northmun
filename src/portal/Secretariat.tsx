@@ -1,4 +1,5 @@
 import { viewStats, type ViewStats } from '../services/analytics';
+import { rpc } from '../services/cloud';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MonitorPlay, RotateCcw, Trash2 } from 'lucide-react';
@@ -299,7 +300,7 @@ function Log() {
 
 export function SecretariatPortal({ me }: { me: AccessCode }) {
   const [tab, setTab] = useState('Overview');
-  const tabs = ['Overview', 'Programme', 'Documents', 'Broadcasts', 'Access codes', 'Visitors', 'Activity'];
+  const tabs = ['Overview', 'Programme', 'Documents', 'Broadcasts', 'Access codes', 'Applications', 'Visitors', 'Activity'];
   return (
     <div>
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
@@ -315,6 +316,7 @@ export function SecretariatPortal({ me }: { me: AccessCode }) {
         {tab === 'Documents' && <Documents me={me} />}
         {tab === 'Broadcasts' && <Broadcasts me={me} />}
         {tab === 'Access codes' && <><Codes me={me} /><WeeklyChairCodes me={me} /></>}
+        {tab === 'Applications' && <Submissions me={me} />}
         {tab === 'Visitors' && <Visitors me={me} />}
         {tab === 'Activity' && <Log />}
       </div>
@@ -348,6 +350,53 @@ function Visitors({ me }: { me: AccessCode }) {
         ))}
       </div>
       <p className="meta text-ink-2">Counting started {s.since ? new Date(s.since).toLocaleDateString('en-GB') : 'when this site went live with analytics'}. Earlier visits were not recorded.</p>
+    </div>
+  );
+}
+
+interface Sub { id: number; at: string; kind: string; name: string; email: string; org: string | null; details: Record<string, string> }
+const KINDS: Record<string, string> = { individual: 'Delegate', university: 'Delegation', chair: 'Chair', secretariat: 'Secretariat', sponsor: 'Sponsor' };
+
+/** Everything sent through the public forms: interest, Secretariat applications and sponsors. */
+function Submissions({ me }: { me: AccessCode }) {
+  const [rows, setRows] = useState<Sub[] | null>(null);
+  const [kind, setKind] = useState('all');
+  const [err, setErr] = useState(false);
+  useEffect(() => { rpc<Sub[]>('submissions_list', { p_code: me.code }).then(setRows).catch(() => setErr(true)); }, [me.code]);
+  if (err) return <p role="alert" className="text-sm">Could not load applications.</p>;
+  if (!rows) return <p className="meta text-ink-2">Loading…</p>;
+  const shown = kind === 'all' ? rows : rows.filter((r) => r.kind === kind);
+  const csv = () => {
+    const q = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
+    const body = shown.map((r) => [new Date(r.at).toLocaleString('en-GB'), KINDS[r.kind], r.name, r.email, r.org, r.details.position, r.details.experience ?? r.details.message].map(q).join(','));
+    const url = URL.createObjectURL(new Blob(['\ufeffDate,Type,Name,Email,Organisation,Role,Message\n' + body.join('\n')], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'northmun-applications.csv' }).click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        {['all', ...Object.keys(KINDS)].map((k) => (
+          <button key={k} onClick={() => setKind(k)} className={`meta border px-3 py-2 ${kind === k ? 'border-accent text-accent' : 'border-hairline'}`}>
+            {k === 'all' ? 'All' : KINDS[k]} ({k === 'all' ? rows.length : rows.filter((r) => r.kind === k).length})
+          </button>
+        ))}
+        <button onClick={csv} className="meta ml-auto border border-hairline px-3 py-2 hover:border-ink">Download CSV</button>
+      </div>
+      {shown.length === 0 ? <p className="text-ink-2">Nothing yet.</p> : (
+        <ul className="divide-y divide-[var(--border-hairline)] border border-hairline bg-surface-elevated">
+          {shown.map((r) => (
+            <li key={r.id} className="p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-lg">{r.name} <span className="meta text-accent">{KINDS[r.kind]}{r.details.position ? ` · ${r.details.position}` : ''}</span></p>
+                <p className="meta text-ink-2">{new Date(r.at).toLocaleString('en-GB')}</p>
+              </div>
+              <p className="mt-1 text-sm text-ink-2"><a href={`mailto:${r.email}`} className="underline">{r.email}</a>{r.org ? ` · ${r.org}` : ''}</p>
+              {(r.details.experience || r.details.message) && <p className="mt-3 whitespace-pre-wrap text-sm">{r.details.experience || r.details.message}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

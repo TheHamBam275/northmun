@@ -21,7 +21,7 @@ export interface Committee {
 
 export interface ScheduleRow { time: string; title: string; detail: string; place?: string; dress?: string }
 export interface ScheduleDay { id: string; day: string; weekday: string; date: string; summary: string; dress: string; rows: ScheduleRow[] }
-export interface Tier { id: string; name: string; audience: string; points: string[]; cta: string }
+export interface Tier { id: string; name: string; audience: string; points: string[]; cta: string; open?: boolean }
 export interface Faq { q: string; a: string }
 
 export const isPlaceholder = (s: string) => s.startsWith('[');
@@ -137,7 +137,14 @@ export const tiers: Tier[] = [
     points: ['Chair, Vice-Chair and Rapporteur roles', 'Previous chairing or a strong delegate record', 'Training before the conference'],
     cta: 'Apply to chair',
   },
+  {
+    id: 'secretariat', name: 'Secretariat', audience: 'For organisers who want to build the conference with us.', open: true,
+    points: ['Committees, logistics, media and delegate affairs', 'Work alongside the Secretary-General from now to April', 'Leadership experience at a new national conference'],
+    cta: 'Apply to the Secretariat',
+  },
 ];
+
+export const secretariatRoles = ['Deputy Secretary-General', 'Under-Secretary-General (Committees)', 'Head of Logistics', 'Head of Media and Communications', 'Head of Finance and Sponsorship', 'Head of Delegate Affairs', 'Other'];
 
 export const faqs: Faq[] = [
   { q: 'Who can attend?', a: 'NORTHMUN I is a university-level conference, open to students at UK and international universities. Full eligibility details will be published when applications open.' },
@@ -163,10 +170,11 @@ export const conference = {
     { label: 'Committees', href: '#committees' },
     { label: 'Schedule', href: '#schedule' },
     { label: 'Venue', href: '#venue' },
+    { label: 'Sponsors', href: '#sponsors' },
     { label: 'FAQ', href: '#faq' },
   ],
   hero: {
-    lines: ['NORTHMUN I.', 'Model UN comes', 'to the North East.'],
+    lines: ['NORTHMUN I', 'Model UN comes', 'to the North East.'],
     tagline: 'Redefining Model United Nations in the United Kingdom.',
     statement:
       'Three days of debate at Northumbria University in the heart of Newcastle. Four committees, four levels of difficulty, and delegates from across the country.',

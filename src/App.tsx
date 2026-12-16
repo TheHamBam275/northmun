@@ -1,3 +1,4 @@
+import { Sponsors } from './components/Sponsors';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { trackView } from './services/analytics';
 import { flushSync } from 'react-dom';
@@ -102,6 +103,7 @@ export default function App() {
         <Schedule />
         <Applications onApply={apply} />
         <Venue />
+        <Sponsors />
         <Faq />
       </main>
       <StudioCredit />

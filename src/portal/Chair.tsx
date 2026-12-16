@@ -3,7 +3,7 @@ import { Programme } from './Programme';
 import { AnimatePresence, m } from 'framer-motion';
 import { HelpCircle, ChevronDown, MonitorPlay, Pause, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
-  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setTimer, uid, useStore, getState as useStoreSnapshot, openBallot, cancelBallot,
+  nextResCode, passAmendment, saveResolution, setAmendment, setResolution, setSession, setTimer, uid, useStore, getState as useStoreSnapshot, openBallot, cancelBallot, proposeMotion,
   type AccessCode, type Amendment, type Clause, type Preamble, type Resolution, type SessionState,
 } from '../services/portalStore';
 import { EASE } from '../components/ui';
@@ -269,14 +269,16 @@ export function ChairPortal({ me, flash }: { me: AccessCode; flash: (m: string) 
   const pending = st.amendments.filter((a) => a.committee === committee && a.status === 'Pending Dais Review').length;
   const [tab, setTab] = useState<'queue' | 'res' | 'motions' | 'roll' | 'prog' | 'tools'>('queue');
   const { open, close, replay } = useTour();
+  const [caucus, setCaucus] = useState<SessionState | null>(null);
   return (
     <div>
       <ChairTour open={open} onClose={close} setTab={setTab} />
+      <AnimatePresence>{caucus && <CaucusForm kind={caucus} committee={committee} who={me.name} onClose={() => setCaucus(null)} flash={flash} />}</AnimatePresence>
       <div className="flex flex-wrap items-center gap-3 border border-hairline bg-surface-elevated p-3">
         <span className="font-mono text-lg">{committee}</span>
         <div data-tour="floor" role="radiogroup" aria-label="Floor status" className="order-last grid w-full grid-cols-2 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
           {STATES.map((s) => (
-            <button key={s} role="radio" aria-checked={session === s} onClick={() => goFloor(committee, s, me.name, flash)}
+            <button key={s} role="radio" aria-checked={session === s} onClick={() => (s === 'Moderated Caucus' || s === 'Unmoderated Caucus') && session !== s ? setCaucus(s) : goFloor(committee, s, me.name, flash)}
               className={`meta relative px-3 py-2.5 sm:py-2 ${session === s ? 'font-bold text-accent' : 'text-ink-2 hover:text-ink'}`}>
               {session === s && <m.span layoutId="session-pill" className="absolute inset-0 border border-accent bg-accent/10" transition={{ duration: 0.2, ease: EASE }} />}
               <span className="relative">{s}</span>
@@ -328,4 +330,37 @@ function MinutesButton() {
     URL.revokeObjectURL(url);
   };
   return <button onClick={get} className="meta mt-4 border border-hairline px-4 py-3 hover:border-ink">Download minutes (CSV)</button>;
+}
+
+/** A caucus is a motion: the Chair records who moved it, the topic and the time, then the committee votes. Passing it sets the floor and clock. */
+function CaucusForm({ kind, committee, who, onClose, flash }: { kind: SessionState; committee: string; who: string; onClose: () => void; flash: (m: string) => void }) {
+  const mod = kind === 'Moderated Caucus';
+  const [by, setBy] = useState(''), [topic, setTopic] = useState(''), [min, setMin] = useState(mod ? '10' : '5'), [sec, setSec] = useState('60');
+  const [err, setErr] = useState('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const pool = poolOf(committee);
+    const country = pool.find((c) => c.toLowerCase() === by.trim().toLowerCase());
+    if (!country) return setErr('Pick the submitting country from the list.');
+    if (mod && !topic.trim()) return setErr('Add the topic.');
+    if (!(Number(min) > 0)) return setErr('Set how many minutes.');
+    if (mod && !(Number(sec) > 0)) return setErr('Set the speaking time.');
+    await proposeMotion({ committee, type: mod ? 'moderated' : 'unmoderated', by: country, minutes: Number(min), speaking: mod ? Number(sec) : undefined, topic: topic.trim() || undefined }, who);
+    flash('Voting opened. Delegates are voting on the motion now.');
+    onClose();
+  };
+  return (
+    <Drawer title={`Motion for a ${kind.toLowerCase()}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5">
+        <div><p className="meta mb-1.5 text-ink-2">Submitted by</p><CountryInput value={by} onChange={setBy} pool={poolOf(committee)} placeholder="Start typing a country" label="Submitting country" /></div>
+        <Field label={mod ? 'Topic' : 'Topic (optional)'}><input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={160} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Total time (minutes)"><input className={inputCls} type="number" min={1} max={60} value={min} onChange={(e) => setMin(e.target.value)} /></Field>
+          {mod && <Field label="Speaking time (seconds)"><input className={inputCls} type="number" min={10} max={600} step={5} value={sec} onChange={(e) => setSec(e.target.value)} /></Field>}
+        </div>
+        {err && <p role="alert" className="text-sm text-[#b42318]">{err}</p>}
+        <button className={`${btnSolid} w-full`}>Put to a vote</button>
+      </form>
+    </Drawer>
+  );
 }

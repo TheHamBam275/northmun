@@ -378,6 +378,12 @@ export const motionText = (m: Motion) => {
 };
 export const raiseMotion = (m: Omit<Motion, 'id' | 'status' | 'at'>) =>
   commit((s) => ({ ...s, motions: { ...(s.motions ?? {}), [m.committee]: [...(s.motions?.[m.committee] ?? []), { ...m, id: uid(), status: 'Proposed', at: Date.now() }] } }));
+/** The Chair proposes a caucus on a delegation's behalf and puts it straight to a vote. */
+export async function proposeMotion(m: Omit<Motion, 'id' | 'status' | 'at'>, who: string) {
+  const id = uid();
+  await commit((s) => ({ ...s, motions: { ...(s.motions ?? {}), [m.committee]: [...(s.motions?.[m.committee] ?? []), { ...m, id, status: 'Proposed', at: Date.now() }] } }), who, `Chair entered ${motionText({ ...m, id, status: 'Proposed', at: 0 })}`);
+  await openBallot(m.committee, who, id);
+}
 export const answerMotion = (committee: string, id: string, status: MotionStatus, who: string) =>
   commit((s) => ({ ...s, motions: setMo(s, committee, id, { status }) }), who, `Motion ${status.toLowerCase()}`);
 

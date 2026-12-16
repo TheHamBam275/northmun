@@ -1,3 +1,4 @@
+import { viewStats, type ViewStats } from '../services/analytics';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MonitorPlay, RotateCcw, Trash2 } from 'lucide-react';
@@ -298,7 +299,7 @@ function Log() {
 
 export function SecretariatPortal({ me }: { me: AccessCode }) {
   const [tab, setTab] = useState('Overview');
-  const tabs = ['Overview', 'Programme', 'Documents', 'Broadcasts', 'Access codes', 'Activity'];
+  const tabs = ['Overview', 'Programme', 'Documents', 'Broadcasts', 'Access codes', 'Visitors', 'Activity'];
   return (
     <div>
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hairline">
@@ -314,8 +315,39 @@ export function SecretariatPortal({ me }: { me: AccessCode }) {
         {tab === 'Documents' && <Documents me={me} />}
         {tab === 'Broadcasts' && <Broadcasts me={me} />}
         {tab === 'Access codes' && <><Codes me={me} /><WeeklyChairCodes me={me} /></>}
+        {tab === 'Visitors' && <Visitors me={me} />}
         {tab === 'Activity' && <Log />}
       </div>
+    </div>
+  );
+}
+
+function Visitors({ me }: { me: AccessCode }) {
+  const [s, setS] = useState<ViewStats | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => { viewStats(me.code).then(setS).catch(() => setErr(true)); }, [me.code]);
+  if (err) return <p role="alert" className="text-sm">Could not load visitor numbers.</p>;
+  if (!s) return <p className="meta text-ink-2">Loading…</p>;
+  const max = Math.max(1, ...s.days.map((d) => d.views));
+  const card = (n: number | string, l: string) => <div className="border border-hairline bg-surface-elevated p-5"><p className="font-display text-4xl">{n}</p><p className="meta mt-1 text-ink-2">{l}</p></div>;
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {card(s.visitors, 'Visitors, all time')}{card(s.views, 'Page views, all time')}{card(`${s.visitors_today} / ${s.views_today}`, 'Visitors / views today')}{card(`${s.visitors_7d} / ${s.views_7d}`, 'Visitors / views, 7 days')}
+      </div>
+      <div className="border border-hairline bg-surface-elevated p-5">
+        <p className="meta text-ink-2">Page views, last 14 days · {s.mobile_pct}% on phones</p>
+        <div className="mt-4 flex h-32 items-end gap-1.5" role="img" aria-label="Page views per day">
+          {s.days.map((d) => <div key={d.day} title={`${d.day}: ${d.views} views, ${d.visitors} visitors`} className="flex-1 bg-accent" style={{ height: `${Math.max(3, (d.views / max) * 100)}%`, opacity: d.views ? 1 : 0.25 }} />)}
+        </div>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {([['Top pages', s.pages.map((p) => [p.path === '' ? 'Home' : '#' + p.path, p.views])], ['Where visitors came from', s.refs.map((r) => [r.ref, r.views])]] as [string, (string | number)[][]][]).map(([h, rows]) => (
+          <div key={h} className="border border-hairline bg-surface-elevated p-5"><p className="meta text-ink-2">{h}</p>
+            <ul className="mt-3 space-y-1 text-sm">{rows.length ? rows.map(([a, n]) => <li key={a} className="flex justify-between gap-3"><span className="truncate">{a}</span><span className="font-mono">{n}</span></li>) : <li className="text-ink-2">Nothing yet</li>}</ul></div>
+        ))}
+      </div>
+      <p className="meta text-ink-2">Counting started {s.since ? new Date(s.since).toLocaleDateString('en-GB') : 'when this site went live with analytics'}. Earlier visits were not recorded.</p>
     </div>
   );
 }

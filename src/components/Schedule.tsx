@@ -142,68 +142,7 @@ function TypedRow({ r }: { r: Day['rows'][number] }) {
   );
 }
 
-/** Option two (Saturday): the timetable opens like a portal. A ring spins up, a circle of light widens, and the entries
- *  are pulled out of the vortex one after another, spinning into place. */
-function PortalRows({ day }: { day: Day }) {
-  const still = !!useReducedMotion();
-  const ref = useRef<HTMLOListElement>(null);
-  const seen = useInView(ref, { once: true, margin: '0px 0px -25% 0px' });
-  const go = seen || still;
-  return (
-    <ol ref={ref} className="relative mt-8">
-      {!still && (
-        <>
-          <m.span aria-hidden className="pointer-events-none absolute left-1/2 top-0 z-10 -ml-[130px] h-[260px] w-[260px] rounded-full"
-            style={{ filter: 'drop-shadow(0 0 16px #5B9BEA)', background: 'conic-gradient(from 0deg, transparent 0 15%, #5B9BEA 30%, transparent 45%, #1260B7 65%, transparent 80%, #5B9BEA 95%, transparent)', WebkitMask: 'radial-gradient(circle, transparent 44%, #000 47%, #000 70%, transparent 73%)', mask: 'radial-gradient(circle, transparent 44%, #000 47%, #000 70%, transparent 73%)' }}
-            initial={{ opacity: 0, scale: 0.1, rotate: 0 }}
-            animate={go ? { opacity: [0, 1, 1, 0], scale: [0.1, 1.1, 1.7, 2.4], rotate: 540 } : {}}
-            transition={{ duration: 2.2, ease: EASE, times: [0, 0.3, 0.7, 1] }} />
-          {[0, 1, 2].map((k) => (
-            <m.span key={k} aria-hidden className="pointer-events-none absolute left-1/2 top-[130px] z-10 h-2 w-2 -ml-1 rounded-full bg-accent"
-              initial={{ opacity: 0 }}
-              animate={go ? { opacity: [0, 1, 0], x: [0, Math.cos(k * 2.1) * 120, 0], y: [-130, Math.sin(k * 2.1) * 120 - 130, -130], scale: [0.4, 1.4, 0.2] } : {}}
-              transition={{ duration: 1.4, delay: 0.15 * k, ease: 'easeInOut' }} />
-          ))}
-        </>
-      )}
-      <m.div
-        initial={still ? false : { clipPath: 'circle(0% at 50% 0%)' }}
-        animate={go ? { clipPath: 'circle(150% at 50% 0%)' } : {}}
-        transition={{ duration: 1.7, ease: EASE, delay: 0.45 }}>
-        <m.span aria-hidden className="absolute bottom-3 left-[7px] top-3 w-px origin-top bg-[var(--border-hairline)] md:left-[151px]"
-          initial={{ scaleY: 0 }} animate={go ? { scaleY: 1 } : {}} transition={{ duration: 1.4, ease: EASE, delay: 0.5 }} />
-        {day.rows.map((r, i) => (
-          <m.li key={r.time + r.title}
-            initial={still ? false : { opacity: 0, rotate: -18, scale: 0.55, x: -90, y: -40 }}
-            animate={go ? { opacity: 1, rotate: 0, scale: 1, x: 0, y: 0 } : {}}
-            transition={{ type: 'spring', stiffness: 70, damping: 15, delay: 0.7 + i * 0.13 }}
-            style={{ transformOrigin: '50% 0%' }}
-            className="relative grid gap-x-10 gap-y-1 pb-8 pl-8 last:pb-0 sm:pb-10 md:grid-cols-[120px_1fr] md:pl-0">
-            <span aria-hidden className="absolute left-0 top-2 h-[15px] w-[15px] rounded-full border border-accent bg-surface md:left-[144px]">
-              <span className="absolute inset-[4px] rounded-full bg-accent" />
-            </span>
-            <m.time className="font-mono text-2xl tabular-nums md:text-right" style={{ fontVariantNumeric: 'tabular-nums' }}
-              initial={still ? false : { rotateX: -90, opacity: 0 }} animate={go ? { rotateX: 0, opacity: 1 } : {}}
-              transition={{ duration: 0.8, ease: EASE, delay: 1 + i * 0.13 }}>{r.time}</m.time>
-            <div className="md:pl-10">
-              <h3 className="text-2xl leading-tight sm:text-3xl">{r.title}</h3>
-              <p className="mt-1 text-ink-2">{r.detail}</p>
-              {(r.place || r.dress) && (
-                <p className="meta mt-3 flex flex-wrap gap-x-5 gap-y-1 text-ink-2">
-                  {r.place && <span className="inline-flex items-center gap-1.5"><MapPin size={12} aria-hidden />{r.place}</span>}
-                  {r.dress && <span className="inline-flex items-center gap-1.5 text-accent"><Shirt size={12} aria-hidden />{r.dress}</span>}
-                </p>
-              )}
-            </div>
-          </m.li>
-        ))}
-      </m.div>
-    </ol>
-  );
-}
-
 function Rows({ day }: { day: Day }) {
-  if (day.id === 'd2') return <PortalRows day={day} />;
   return (
     <ol className="relative mt-8">
       <m.span aria-hidden className="absolute bottom-3 left-[7px] top-3 w-px origin-top bg-[var(--border-hairline)] md:left-[151px]"

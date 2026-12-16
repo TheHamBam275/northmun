@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { trackView } from './services/analytics';
 import { flushSync } from 'react-dom';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -27,6 +28,7 @@ export default function App() {
   const apply = (id = 'individual') => setTier(id);
   const [hash, setHash] = useState(() => location.hash.slice(1));
   const hashRef = useRef(hash);
+  useEffect(() => { trackView(hash.replace(/^portal.*|^weekly.*|^projector.*/, 'portals')); }, [hash]);
   const swap = useRef(0), done = useRef(0);
   const [warp, setWarp] = useState(0);
   useEffect(() => {
